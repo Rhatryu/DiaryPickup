@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>拾訊 Pickup｜改期操作重播</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#202431;--muted:#606577;--rose:#ad234b;--teal:#11685e;--line:#dddeda;
+  background:#f7f6f2;color:var(--ink);font:16px/1.55 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums
+}
+body,h1,h2,p,ol,pre{margin:0}
+body{margin:auto;width:min(1180px,94%);padding:clamp(14px,3vh,38px) 0}
+body,button,select{-webkit-tap-highlight-color:transparent}
+button,select{
+  font:inherit;font-size:15px;color:inherit;cursor:pointer;background:white;font-weight:700;
+  border:1px solid var(--line);border-radius:11px;padding:10px 15px;white-space:nowrap
+}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s}
+button:enabled:hover,select:hover{background:#f0f0f2;border-color:#c2c4c7}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,select:focus-visible{outline:3px solid #168276;outline-offset:3px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.mark{display:grid;place-items:center;width:47px;height:47px;background:var(--rose);border-radius:16px;color:white;font-size:26px;font-weight:800}
+.brand{gap:14px}
+.brand b{font-size:22px;letter-spacing:.015em}
+h1{font-weight:600;font-size:16px;letter-spacing:.05em;color:var(--muted);padding-left:15px;border-left:1px solid #c8c9ce}
+.controls{gap:8px}
+#play{background:var(--ink);color:white;border-color:var(--ink)}
+#play:hover{background:#384055}
+#play[aria-pressed=false] .pause,#play[aria-pressed=true] .play{display:none}
+select{padding:9px 11px}
+nav{display:grid;grid-template-columns:repeat(8,1fr);margin:clamp(16px,2.9vh,29px) 0 clamp(14px,2vh,24px);gap:7px}
+nav button{
+  min-width:0;position:relative;border-radius:0;border:0;padding:9px 3px 13px;
+  gap:9px;background:transparent;color:#616675;font-weight:600
+}
+nav button::after,nav button::before{content:"";height:4px;position:absolute;left:0;bottom:0;width:100%;background:#dedfdc;border-radius:8px}
+nav button.past::after{background:var(--rose)}
+nav button[aria-current=step]{color:var(--rose);font-weight:800}
+nav button[aria-current=step]::after{background:var(--rose)}
+nav button[aria-current=step]::before{background:#f4c7d5}
+nav button[aria-current=step].playing::after{transform-origin:left;animation:timer var(--delay) linear}
+@keyframes timer{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+nav button:enabled:hover{background:transparent;color:var(--rose)}
+nav button span{font:600 13px/1 "Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(380px,1fr);gap:17px;min-height:clamp(418px,calc(100svh - 325px),580px)}
+.chat,.insight{border-radius:22px;overflow:hidden}
+.chat{
+  display:flex;flex-direction:column;border:1px solid #dbdeda;background-color:#eceeea;
+  background-image:radial-gradient(#d6dad6 .8px,transparent .8px);background-size:14px 14px
+}
+.bar{background:white;padding:13px 23px;border-bottom:1px solid var(--line)}
+.bar strong{font-size:16px}
+.bar time,.bar small{color:var(--muted);font-size:14px}
+.bar time{font-family:"Segoe UI",system-ui,sans-serif;font-weight:600}
+.bar svg{color:var(--rose)}
+#thread{display:flex;flex-direction:column;justify-content:center;gap:13px;padding:17px clamp(15px,2.35vw,29px);flex:1}
+.bubble{font-size:clamp(15px,1.22vw,17px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.event{width:fit-content;max-width:94%;align-self:flex-start;display:flex;align-items:flex-end;gap:10px}
+.event .bubble{background:white;padding:12px 17px;border-radius:17px 17px 17px 4px;box-shadow:0 1px 2px #26353115}
+.avatar{font-size:14px;font-weight:700;border-radius:50%;background:var(--ink);color:white;width:34px;height:34px;flex:none;display:grid;place-items:center}
+.student{align-self:flex-end;flex-flow:row-reverse;max-width:88%}
+.student .avatar{background:#f7ced9;color:#882043}
+.student .bubble{background:#a7234b;color:white;border-radius:17px 17px 4px 17px}
+.choice{width:100%;color:var(--rose);background:#fff2f5;border:1px solid #edc6d1;margin-top:10px;padding:8px 13px}
+.choice:enabled:hover{color:white;border-color:var(--rose);background:var(--rose)}
+.check{background:#e3f5ee;border:1px solid #beded2;border-radius:12px;padding:10px 13px;color:var(--teal);font-weight:700;font-size:15px;align-self:center}
+.quiet{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--teal);font-weight:700;margin:0 auto 8px}
+.quiet svg{width:66px;height:66px;stroke-width:1.25}
+.quiet strong{font-size:30px}
+.insight{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,2.4vw,34px);color:white;background:#202431;gap:18px}
+.eyebrow{font-weight:700;font-size:14px;color:#f9bccc;letter-spacing:.1em}
+.num{font:600 14px/1 "Segoe UI",sans-serif;color:#e3e6ed;letter-spacing:.08em}
+h2{font-size:clamp(23px,2.1vw,31px);letter-spacing:.015em;line-height:1.4;margin:13px 0 10px}
+#description{line-height:1.8;color:#e1e4ec;font-size:clamp(15px,1.25vw,17px)}
+.ledger{border-top:1px solid #454958;padding-top:13px}
+.ledger-title{color:#c6cddc;font-size:14px;letter-spacing:.04em}
+.ledger ol{list-style:none;padding:0;margin-top:11px;position:relative}
+.ledger ol::before{content:"";position:absolute;border-left:1px dashed #72798b;left:5px;top:12px;bottom:40px}
+.ledger li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;position:relative;gap:4px}
+.ledger li+li{margin-top:15px}
+.ledger li::before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid #b0b6c3;background:var(--ink);align-self:start;margin-top:8px}
+.ledger li strong{font-size:21px;display:block;line-height:1.35;letter-spacing:.02em;font-family:"Segoe UI","Microsoft JhengHei",sans-serif}
+.ledger li small{font-size:13px;color:#c3c8d6}
+.ledger li b{color:#f4c0cf;background:#462d40;font-size:14px;padding:4px 11px;border-radius:20px}
+.ledger .active b{background:#164b48;color:#a6f2d8}
+.ledger .active::before{background:#8cead1;border-color:#8cead1}
+.ledger .draft::before{border-color:#f9bccc}
+.ledger .retired b,.ledger .empty b{background:#373c49;color:#d5d9e3}
+.ledger .retired strong,.ledger .empty strong{color:#b7becd}
+.ledger .retired strong{text-decoration:line-through;text-decoration-thickness:1px}
+.pager{margin:clamp(14px,2.2vh,23px) 0 13px;gap:13px}
+.pager button{padding:11px 18px}
+.pager small,footer{color:var(--muted);font-size:13px}
+#next{margin-left:auto;background:var(--rose);border-color:var(--rose);color:white;min-width:200px;font-size:16px;justify-content:space-between;padding-inline:22px}
+#next:hover{background:#91193e}
+footer{border-top:1px solid var(--line);padding-top:10px;line-height:1.65}
+footer button{background:transparent;color:var(--teal);padding:4px 0;border:0;border-radius:2px;font-size:14px}
+footer button:enabled:hover{background:none;text-decoration:underline}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:20px;width:min(780px,95vw);padding:24px}
+dialog::backdrop{background:#161b2bb3}
+dialog h2{font-size:21px;margin:0}
+dialog p{font-size:15px;line-height:1.7;margin:12px 0}
+code,pre{font-family:Consolas,"Microsoft JhengHei",monospace}
+code{color:#8e1d40}
+pre{font-size:14px;color:white;overflow-wrap:anywhere;white-space:pre-wrap;max-height:52vh;overflow:auto;background:var(--ink);border-radius:12px;padding:20px}
+@media(max-height:780px) and (min-width:921px){
+  body{padding:14px 0}nav{margin:12px 0 14px}.pager{margin:14px 0 11px}
+  .insight{padding:25px}.bar{padding-block:11px}#thread{padding-block:13px;gap:10px}
+  .event .bubble{padding-block:10px}.bubble{font-size:15px}.ledger li+li{margin-top:12px}
+  main{min-height:clamp(400px,calc(100svh - 269px),525px)}
+}
+@media(max-width:1030px){
+  nav button{gap:5px;font-size:14px}nav button span{font-size:12px}
+  main{grid-template-columns:minmax(0,1.5fr) minmax(335px,1fr)}
+  .insight{padding:22px}#thread{padding:14px}
+}
+@media(max-width:920px){
+  nav{grid-template-columns:repeat(4,1fr);margin:15px 0;gap:6px 9px}
+  nav button{padding:7px 2px 10px}
+  main{grid-template-columns:1fr;gap:12px}.chat{min-height:275px}
+  .insight{display:grid;grid-template-columns:1fr 1fr;gap:26px}.ledger{border:0;padding:0}
+  .brand{gap:9px}.brand b{font-size:19px}h1{font-size:15px;padding-left:10px}
+  .controls button,.controls select{padding:9px 11px}.pager small{display:none}
+}
+@media(max-width:700px){
+  body{padding-top:12px;width:93%}
+  header,footer{flex-wrap:wrap}
+  .brand,.controls{width:100%}.controls{gap:6px}.controls button{flex:1}
+  .controls button,.controls select{font-size:14px;padding:10px 7px;gap:5px}
+  .mark{width:38px;height:38px;font-size:22px;border-radius:12px}
+  nav button{font-size:13px;gap:2px}nav button span{display:none}
+  .insight{display:flex;gap:14px;padding:18px 20px}
+  .ledger{padding-top:10px;border-top:1px solid #444857}
+  .ledger ol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ledger ol::before,.ledger li::before{display:none}
+  .ledger li{display:flex;flex-direction:column;align-items:start;gap:4px}
+  .ledger li+li{margin:0}.ledger li strong{font-size:18px}
+  .ledger li small{font-size:12px}.ledger li b{font-size:13px}
+  .bar{padding:11px 15px}.bar strong{font-size:14px}.bar small{display:none}.bar time{font-size:13px}
+  .chat,.insight{border-radius:16px}.avatar{width:27px;height:27px;font-size:12px}
+  .event{gap:6px;max-width:100%}.student{max-width:94%}.event .bubble{padding:10px 12px;font-size:14px}
+  .choice{font-size:13px;padding:8px 4px;white-space:normal}.choice svg{display:none}
+  .pager{padding:9px 0;margin:3px 0 5px;gap:8px}
+  #next{min-width:0;flex:1;padding:12px 14px;font-size:15px}.pager button{padding:12px;font-size:14px}
+  footer.row{gap:3px}h2{margin:8px 0}
+}
+@media(max-width:370px){.controls svg{display:none}.controls select{max-width:100px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="row between">
+  <div class="brand row"><span class="mark" aria-hidden="true">拾</span><b>拾訊 Pickup</b><h1>改期操作重播</h1></div>
+  <div class="controls row">
+    <button id="restart" title="回到第一步（Home）">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .8 6"/></svg>重播
+    </button>
+    <select id="speed" aria-label="自動播放的每步停留時間">
+      <option value="3">每步 3 秒</option><option value="5" selected>每步 5 秒</option>
+      <option value="7">每步 7 秒</option><option value="10">每步 10 秒</option>
+    </select>
+    <button id="play" aria-pressed="false" title="播放或暫停（空白鍵）">
+      <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>
+      <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg>
+      <span>自動播放</span>
+    </button>
+  </div>
+</header>
+<nav aria-label="選擇重播步驟" id="steps"></nav>
+<main>
+  <section class="chat" aria-label="離線重播紀錄">
+    <div class="bar row between">
+      <div class="row">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8m-8 4h5"/></svg>
+        <strong id="logHeading">對話紀錄</strong>
+      </div>
+      <div class="row"><small>台北時間</small><time id="time"></time></div>
+    </div>
+    <div id="thread"></div>
+  </section>
+  <section class="insight" aria-live="polite" aria-atomic="true">
+    <div>
+      <div class="row between"><div class="eyebrow" id="phase"></div><div class="num" id="num"></div></div>
+      <h2 id="title"></h2>
+      <p id="description"></p>
+    </div>
+    <div class="ledger">
+      <div class="row between ledger-title"><span>提醒時間與狀態</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <ol id="timeline"></ol>
+    </div>
+  </section>
+</main>
+<div class="pager row">
+  <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>上一步</button>
+  <small>按 ← → 切換步驟，空白鍵播放或暫停</small>
+  <button id="next"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</div>
+<footer class="row between">
+  <p>離線重播 <code>npm run replay</code> 的輸出。Telegram 與 OpenAI 回應為模擬，程式實際寫入記憶體 SQLite 並執行排程檢查。</p>
+  <button id="view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9l3 3-3 3m5 0h3"/></svg>查看原始輸出</button>
+</footer>
+<dialog id="raw" aria-labelledby="logTitle">
+  <div class="row between"><h2 id="logTitle">原始輸出與重現方式</h2><button id="close">關閉</button></div>
+  <p>重播使用固定時鐘與模擬的外部服務。真正執行的項目包括訊息處理、草稿確認、SQLite 狀態更新和重複排程掃描。頁面只呈現這次紀錄，每一步僅顯示當次選用的按鈕。下方保留原始輸出及全部按鈕。</p>
+  <p>在已安裝相依套件的 <code>pickup</code> 目錄執行 <code>npm run replay</code> 可重現流程。執行 <code>node report/更新改期重播.mjs</code> 可重新擷取紀錄並更新本頁，完成後重新整理。</p>
+  <pre id="log" tabindex="0"></pre>
+</dialog>
+<noscript>請開啟 JavaScript 以操作這份離線重播。</noscript>
+<template id="mute">
+  <div class="quiet">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 6l36 36M20 6a13 13 0 0 1 17 12v5c0 3 2 6 3 8M14 14c-2 2-3 5-3 9 0 6-5 9-5 12h29M20 40q4 6 8 0"/></svg>
+    <strong>0 則提醒</strong>
+  </div>
+</template>
+<script id="record" type="application/json">
+{
+  "log": "> pickup@1.0.0 replay\n> tsx src/replay.ts\n\n拾訊 Pickup｜公告改期離線展示\n台北時間，模擬 Telegram 與 OpenAI 回應，使用記憶體資料庫。\n\n2026/12/13 09:00  小晴\n課程公告：期末專題簡報每組一份 PDF，請由組長在 2026/12/18 18:00 前上傳。\n\n2026/12/13 09:00  拾訊\n【任務草稿 #1】上傳期末專題簡報\n［課業］ 每組一份 PDF，由組長上傳\n尚未排提醒\n提前 1 小時提醒，不足時改為準時\n確認建立提醒？（台北時間）\n課程公告 · 2026/12/18 18:00\n〔確認建立 2026/12/18 18:00〕 〔調整提醒〕 〔查看原文〕 〔取消建立〕\n\n2026/12/13 09:00  小晴\n點選「確認建立 2026/12/18 18:00」\n\n2026/12/13 09:00  拾訊\n已建立提醒！ #1\n【任務卡片】上傳期末專題簡報\n截止 2026/12/18 18:00\n提醒 2026/12/18 17:00:00\n來源 私訊、課程公告\n備註 每組一份 PDF，由組長上傳\n到時間會提醒你一次，按「已完成」就不會再通知。\n〔已完成〕 〔查看原文〕 〔調整提醒〕 〔移除任務〕\n\n2026/12/13 16:30  小晴\n助教補充：同一份期末專題簡報改到 2026/12/21 18:00 截止。\n\n2026/12/13 16:30  拾訊\n【改期確認 #2】上傳期末專題簡報\n［課業］ 每組一份 PDF，由組長上傳\n原截止 2026/12/18 18:00，確認前保留原排程\n提前 1 小時提醒，不足時改為準時\n確認改期？（台北時間）\n助教補充 · 2026/12/21 18:00\n〔改至 2026/12/21 18:00〕 〔調整提醒〕 〔查看原文〕 〔保留原期限〕\n\n2026/12/13 16:30  小晴\n點選「改至 2026/12/21 18:00」\n\n2026/12/13 16:30  拾訊\n已更新提醒！ #2\n【任務卡片】上傳期末專題簡報\n截止 2026/12/21 18:00\n提醒 2026/12/21 17:00:00\n來源 私訊、助教補充\n備註 每組一份 PDF，由組長上傳\n到時間會提醒你一次，按「已完成」就不會再通知。\n〔已完成〕 〔查看原文〕 〔調整提醒〕 〔移除任務〕\n\n2026/12/18 17:00  檢核通過\n原排程已停用，送出 0 則提醒。\n\n2026/12/21 17:00  拾訊\n提醒你「上傳期末專題簡報」\n截止時間 2026/12/21 18:00\n已經處理好了嗎？\n〔已完成〕 〔延後 10 分鐘〕 〔查看原文〕 〔調整提醒〕 〔移除任務〕\n\n2026/12/21 17:00  檢核通過\n新排程送出 1 則提醒，重複掃描沒有重送。\n\n2026/12/21 17:05  小晴\n點選「已完成」\n\n2026/12/21 17:05  拾訊\n已標記完成「上傳期末專題簡報」，這項任務之後不會再通知你。\n\n2026/12/21 17:05  小晴\n/list\n\n2026/12/21 17:05  拾訊\n目前沒有未完成任務。\n\n檢核通過 · 改期後僅提醒一次，小晴已完成任務。",
+  "steps": [
+    [
+      {
+        "at": "2026/12/13 09:00",
+        "who": "小晴",
+        "text": "課程公告：期末專題簡報每組一份 PDF，請由組長在 2026/12/18 18:00 前上傳。",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/13 09:00",
+        "who": "拾訊",
+        "text": "【任務草稿 #1】上傳期末專題簡報\n［課業］ 每組一份 PDF，由組長上傳\n尚未排提醒\n提前 1 小時提醒，不足時改為準時\n確認建立提醒？（台北時間）\n課程公告 · 2026/12/18 18:00",
+        "buttons": [
+          "確認建立 2026/12/18 18:00",
+          "調整提醒",
+          "查看原文",
+          "取消建立"
+        ]
+      }
+    ],
+    [
+      {
+        "at": "2026/12/13 09:00",
+        "who": "小晴",
+        "text": "點選「確認建立 2026/12/18 18:00」",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/13 09:00",
+        "who": "拾訊",
+        "text": "已建立提醒！ #1\n【任務卡片】上傳期末專題簡報\n截止 2026/12/18 18:00\n提醒 2026/12/18 17:00:00\n來源 私訊、課程公告\n備註 每組一份 PDF，由組長上傳\n到時間會提醒你一次，按「已完成」就不會再通知。",
+        "buttons": [
+          "已完成",
+          "查看原文",
+          "調整提醒",
+          "移除任務"
+        ]
+      }
+    ],
+    [
+      {
+        "at": "2026/12/13 16:30",
+        "who": "小晴",
+        "text": "助教補充：同一份期末專題簡報改到 2026/12/21 18:00 截止。",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/13 16:30",
+        "who": "拾訊",
+        "text": "【改期確認 #2】上傳期末專題簡報\n［課業］ 每組一份 PDF，由組長上傳\n原截止 2026/12/18 18:00，確認前保留原排程\n提前 1 小時提醒，不足時改為準時\n確認改期？（台北時間）\n助教補充 · 2026/12/21 18:00",
+        "buttons": [
+          "改至 2026/12/21 18:00",
+          "調整提醒",
+          "查看原文",
+          "保留原期限"
+        ]
+      }
+    ],
+    [
+      {
+        "at": "2026/12/13 16:30",
+        "who": "小晴",
+        "text": "點選「改至 2026/12/21 18:00」",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/13 16:30",
+        "who": "拾訊",
+        "text": "已更新提醒！ #2\n【任務卡片】上傳期末專題簡報\n截止 2026/12/21 18:00\n提醒 2026/12/21 17:00:00\n來源 私訊、助教補充\n備註 每組一份 PDF，由組長上傳\n到時間會提醒你一次，按「已完成」就不會再通知。",
+        "buttons": [
+          "已完成",
+          "查看原文",
+          "調整提醒",
+          "移除任務"
+        ]
+      }
+    ],
+    [
+      {
+        "at": "2026/12/18 17:00",
+        "who": "檢核通過",
+        "text": "原排程已停用，送出 0 則提醒。",
+        "buttons": []
+      }
+    ],
+    [
+      {
+        "at": "2026/12/21 17:00",
+        "who": "拾訊",
+        "text": "提醒你「上傳期末專題簡報」\n截止時間 2026/12/21 18:00\n已經處理好了嗎？",
+        "buttons": [
+          "已完成",
+          "延後 10 分鐘",
+          "查看原文",
+          "調整提醒",
+          "移除任務"
+        ]
+      },
+      {
+        "at": "2026/12/21 17:00",
+        "who": "檢核通過",
+        "text": "新排程送出 1 則提醒，重複掃描沒有重送。",
+        "buttons": []
+      }
+    ],
+    [
+      {
+        "at": "2026/12/21 17:05",
+        "who": "小晴",
+        "text": "點選「已完成」",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/21 17:05",
+        "who": "拾訊",
+        "text": "已標記完成「上傳期末專題簡報」，這項任務之後不會再通知你。",
+        "buttons": []
+      }
+    ],
+    [
+      {
+        "at": "2026/12/21 17:05",
+        "who": "小晴",
+        "text": "/list",
+        "buttons": []
+      },
+      {
+        "at": "2026/12/21 17:05",
+        "who": "拾訊",
+        "text": "目前沒有未完成任務。",
+        "buttons": []
+      }
+    ]
+  ],
+  "schedules": [
+    {
+      "due": "2026/12/18 18:00",
+      "alarm": "2026/12/18 17:00"
+    },
+    {
+      "due": "2026/12/21 18:00",
+      "alarm": "2026/12/21 17:00"
+    }
+  ]
+}
+</script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const { steps, schedules, log } = JSON.parse($('record').textContent)
+const chapters = [
+  ['貼上公告','建立草稿','一則公告就能開始','小晴貼上課程公告。拾訊把繳交期限、檔案格式和負責人整理成草稿，等小晴確認後才安排提醒。','確認建立提醒'],
+  ['確認建立','建立提醒','先把原期限排好','小晴確認第一個期限。拾訊在截止前一小時安排提醒，之後收到改期消息還能再調整。','讀取改期公告'],
+  ['收到改期','辨認同一件事','先保留原提醒','助教下午才公告延期。這次模擬的模型回應指出兩則公告是同一件事，拾訊列出原期限與新期限，由小晴決定。','確認改期'],
+  ['確認改期','更新排程','讓新提醒接手','小晴確認新期限。拾訊更新任務，停用舊提醒，沿用提前一小時的設定。','檢查原提醒時間'],
+  ['原提醒日','排程檢核','原提醒時間，保持安靜','將測試時鐘快轉到原提醒時間。程式連續掃描兩次，沒有送出提醒。檢核紀錄顯示原排程已停用。','快轉到新提醒'],
+  ['新提醒日','排程檢核','新提醒只送一次','測試時鐘到了新提醒時間。第一次掃描送出提醒，再掃描一次也沒有重送。','標記已完成'],
+  ['標記完成','任務結案','完成後停止提醒','五分鐘後，小晴點選「已完成」。程式將任務標記為完成，接著可查看還有哪些待辦。','查看 /list'],
+  ['查看清單','檢核完成','待辦清空，改期完成','程式確認 SQLite 中的任務已結案，清單也已清空。這次改期讓原提醒停用，新提醒只送出一次。','從頭重播']
+]
+let current = 0
+let timer
+const params = new URLSearchParams(location.search)
+const seconds = Number(params.get('seconds'))
+if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 60) {
+  if (![...$('speed').options].some(option => Number(option.value) === seconds)) {
+    $('speed').add(new Option('每步 ' + seconds + ' 秒', String(seconds)))
+  }
+  $('speed').value = String(seconds)
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text) node.textContent = text
+  return node
+}
+const nav = chapters.map(([label], i) => {
+  const button = el('button')
+  button.append(el('span','', '0' + (i+1)), label)
+  button.addEventListener('click', () => go(i))
+  $('steps').append(button)
+  return button
+})
+function message(event) {
+  if (event.who === '檢核通過') {
+    const check = el('div','check row')
+    check.append('✓ ' + event.text)
+    return check
+  }
+  const student = event.who === '小晴'
+  const row = el('div', 'event' + (student ? ' student' : ''))
+  const avatar = el('span', 'avatar', student ? '晴' : '拾')
+  avatar.setAttribute('aria-label', event.who)
+  const bubble = el('div', 'bubble', event.text)
+  const choice = event.buttons.find(label => steps[current+1]?.[0].text === '點選「' + label + '」')
+  if (choice) {
+    const button = el('button', 'choice', choice)
+    button.addEventListener('click', () => go(current+1))
+    bubble.append(button)
+  }
+  row.append(avatar, bubble)
+  return row
+}
+function schedule(data, state, status) {
+  const row = el('li', state)
+  const dates = el('div')
+  dates.append(el('strong','',data ? data.alarm.slice(5) : '尚未改期'),
+    el('small','',data ? '截止 ' + data.due.slice(5) : '等待後續公告'))
+  row.append(dates, el('b','',status))
+  return row
+}
+function updateTimeline() {
+  const old = current === 0 ? ['draft','待確認'] : current <= 2 ? ['active','已安排'] :
+    ['retired', current === 3 ? '已停用' : '已停用 · 0 則']
+  const next = current < 2 ? ['empty','—'] : current === 2 ? ['draft','待確認'] :
+    ['active', current < 5 ? '已安排' : current === 5 ? '已送 1 則' : '已完成 · 1 則']
+  $('timeline').replaceChildren(schedule(schedules[0], ...old), schedule(current >= 2 && schedules[1], ...next))
+}
+function playback(enabled) {
+  clearTimeout(timer)
+  timer = undefined
+  const active = nav[current]
+  active.classList.remove('playing')
+  if (enabled && current < chapters.length-1) {
+    const delay = Number($('speed').value) * 1000
+    active.style.setProperty('--delay', delay + 'ms')
+    void active.offsetWidth
+    active.classList.add('playing')
+    timer = setTimeout(() => go(current+1, true), delay)
+  }
+  $('play').setAttribute('aria-pressed', String(!!timer))
+  $('play').querySelector('span').textContent = timer ? '暫停播放' : '自動播放'
+}
+function go(i, auto = false) {
+  if (i < 0 || i >= steps.length) return
+  current = i
+  const [,phase,title,description,action] = chapters[i]
+  nav.forEach((button, index) => {
+    button.classList.remove('playing')
+    button.classList.toggle('past', index < i)
+    if (index === i) button.setAttribute('aria-current','step')
+    else button.removeAttribute('aria-current')
+  })
+  $('phase').textContent = phase
+  $('num').textContent = '0' + (i+1) + ' / 08'
+  $('title').textContent = title
+  $('description').textContent = description
+  $('logHeading').textContent = i === 4 ? '排程檢核' : i === 5 ? '提醒與檢核' : '小晴與拾訊'
+  $('time').textContent = steps[i][0].at
+  $('time').dateTime = steps[i][0].at.replaceAll('/','-').replace(' ','T') + '+08:00'
+  $('back').disabled = !i
+  $('next').querySelector('span').textContent = action
+  $('thread').replaceChildren(...steps[i].map(message))
+  if (i === 4) $('thread').prepend($('mute').content.cloneNode(true))
+  updateTimeline()
+  playback(auto)
+}
+function togglePlayback() {
+  if (current === steps.length-1) go(0,true)
+  else playback(!timer)
+}
+$('back').addEventListener('click', () => go(current-1))
+$('next').addEventListener('click', () => go((current+1) % steps.length))
+$('restart').addEventListener('click', () => go(0))
+$('play').addEventListener('click', togglePlayback)
+$('speed').addEventListener('change', () => playback(!!timer))
+$('view').addEventListener('click', () => { playback(false); $('raw').showModal(); $('log').scrollTop = 0 })
+$('close').addEventListener('click', () => $('raw').close())
+$('log').textContent = log
+document.addEventListener('keydown', e => {
+  if ($('raw').open || e.target.tagName === 'SELECT' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowRight') go(current+1)
+  else if (e.key === 'ArrowLeft') go(current-1)
+  else if (e.key === 'Home') go(0)
+  else if (e.key === 'End') go(steps.length-1)
+  else if (e.key === ' ' && e.target.tagName !== 'BUTTON') togglePlayback()
+  else return
+  e.preventDefault()
+})
+go(0,params.get('autoplay') === '1')
+</script>
+</body>
+</html>

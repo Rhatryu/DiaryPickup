@@ -1,6 +1,6 @@
 {
   "name": "pickup",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Pickup Telegram reminder bot",
   "type": "module",
@@ -9,6 +9,8 @@
   },
   "scripts": {
     "start": "tsx src/main.ts",
+    "replay": "tsx src/replay.ts",
+    "smoke": "npm run build && node report/啟動驗證.mjs",
     "test": "node --import tsx --test \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsc"

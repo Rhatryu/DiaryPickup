@@ -1,0 +1,90 @@
+import {makeBrief,type Generate} from './brief.js'
+import {createServer} from 'node:http'
+import {randomBytes} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import type {DatabaseSync} from 'node:sqlite'
+import {decode} from './tasks.js'
+import {stamp} from './extract.js'
+import {deadline,dayOnly} from './schedule.js'
+import type {install} from './pickup.js'
+
+export function overview(db:DatabaseSync,chat:string,scope:string,now:number){
+  const tasks=db.prepare("SELECT * FROM tasks WHERE chat=? AND state IN ('active','sending','sent','unknown','draft','done') ORDER BY due,id").all(chat).map(decode)
+  const byId=new Map(tasks.map(t=>[t.id,t]))
+  const items=tasks.map(t=>{
+    const c=t.card
+    const old=t.state==='draft'&&c.target?byId.get(c.target):undefined
+    return {id:t.id,title:c.title,notes:c.notes,category:c.category||'其他',state:t.state,
+      due:t.due?deadline(c,t.due):'',alarm:t.state==='active'?stamp(t.alarm):'',
+      options:t.state!=='draft'?[]:c.missing==='time'&&c.partialDate&&c.sources.length===1?[c.partialDate]:c.dates.map(stamp),
+      timing:c.reminderAt?'指定提醒 '+stamp(c.reminderAt):c.leadMinutes!==undefined&&!c.missing?'提前 '+c.leadMinutes+' 分鐘':dayOnly(c)?'預設當天 09:00，若已過則一分鐘內提醒':'預設提前一小時，時間不足時準時提醒',
+      before:old?.due?deadline(old.card,old.due):undefined,
+      source:c.sources.join('、'),originals:t.originals.map(i=>({at:stamp(i.at),source:i.source||'私訊',text:i.text}))}
+  })
+  const events=db.prepare(`SELECT e.*,t.card,p.due AS oldDue,p.card AS oldCard FROM task_events e
+    JOIN tasks t ON t.id=e.task AND t.chat=e.chat
+    LEFT JOIN tasks p ON p.id=e.prior AND p.chat=e.chat
+    WHERE e.chat=? AND e.at>=? ORDER BY e.seq DESC LIMIT 40`).all(chat,now-7*86400000).map(e=>{
+      const c=JSON.parse(String(e.card))
+      const old=e.oldDue?deadline(JSON.parse(String(e.oldCard)),Number(e.oldDue)):''
+      const due=e.due?deadline(c,Number(e.due)):c.partialDate||c.dates.map(stamp).join(' 或 ')
+      const kind=String(e.kind)
+      return {id:Number(e.task),title:c.title,kind,at:stamp(Number(e.at)),
+        before:kind==='alarm'&&e.previous_alarm?stamp(Number(e.previous_alarm)):['moved','draft'].includes(kind)?old:'',
+        after:kind==='alarm'&&e.alarm?stamp(Number(e.alarm)):due}
+    })
+  return {items,events,
+    today:stamp(now).slice(0,10),updated:stamp(now).slice(11),
+    watch:!!db.prepare('SELECT 1 FROM input_watch WHERE scope=?').get(scope),
+    reviews:db.prepare("SELECT kind,body,source FROM input_reviews WHERE scope=? AND expires>? AND kind IN ('notice','voice')").all(scope,now)}
+}
+
+export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<typeof install>,generate?:Generate){
+  const brief=makeBrief(generate)
+  const secret=randomBytes(24).toString('hex'),scope=bot+':'+chat
+  let origin='',busy=false
+  const server=createServer(async(req,res)=>{
+    const reply=(code:number,body:unknown)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body))}
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+    if('http://'+req.headers.host!==origin||req.headers.origin&&req.headers.origin!==origin)return reply(403,{})
+    if(req.url==='/'&&req.method==='GET'){
+      res.setHeader('Content-Type','text/html; charset=utf-8')
+      try{res.end(readFileSync('web/index.html'))}catch{reply(404,{})}
+      return
+    }
+    if(!['/api','/brief'].includes(req.url||'')||req.headers.authorization!=='Bearer '+secret)return reply(403,{})
+    if(req.method==='GET'){
+      const now=Date.now()
+      try{
+        const data=overview(db,chat,scope,now)
+        return reply(200,req.url==='/brief'?await brief(data.items,now,data.events):data)
+      }catch{return reply(500,{})}
+    }
+    if(req.url!=='/api')return reply(404,{})
+    if(req.method!=='POST'||busy)return reply(409,{})
+    busy=true
+    try{
+      const chunks:Buffer[]=[]
+      let size=0
+      for await(const chunk of req){size+=chunk.length;if(size>18000)return reply(413,{});chunks.push(chunk)}
+      const {text,action}=JSON.parse(Buffer.concat(chunks).toString())
+      if(action==='off'){
+        db.prepare('DELETE FROM input_watch WHERE scope=?').run(scope)
+        db.prepare("DELETE FROM input_reviews WHERE scope=? AND group_id<>''").run(scope)
+      }else if(typeof action==='string'&&/^(0|1|done|cancel):\d+$/.test(action))await app.action(action)
+      else if(typeof text==='string'&&text.trim()&&text.length<=4000)await app.submit(text.trim(),Date.now(),'網頁')
+      else return reply(400,{})
+      reply(200,{ok:true})
+    }catch{reply(500,{})}finally{busy=false}
+  })
+  server.on('error',()=>console.error('個人空間啟動失敗，Telegram 仍可使用'))
+  server.listen(0,'127.0.0.1',()=>{
+    const addr=server.address()
+    if(addr&&typeof addr!=='string'){
+      origin='http://127.0.0.1:'+addr.port
+      console.log('拾訊個人空間（僅本機，請勿分享網址） '+origin+'/#'+secret)
+    }
+  })
+  return ()=>{server.close();server.closeAllConnections()}
+}

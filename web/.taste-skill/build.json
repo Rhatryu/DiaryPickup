@@ -1,0 +1,11 @@
+{
+ "page": "index.html",
+ "url": null,
+ "root": null,
+ "kind": "software",
+ "category": "校園待辦管理",
+ "primary": "確認改期",
+ "rounds": 3,
+ "start": "2026-12-12T23:10:12.092Z",
+ "by": "gate.mjs --start"
+}

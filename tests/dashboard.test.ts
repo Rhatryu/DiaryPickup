@@ -20,7 +20,11 @@ test('個人空間拒絕無憑證存取，網頁新增、確認、完成與 Tele
   let resolve!:(u:URL)=>void
   const promise=new Promise<URL>(r=>resolve=r)
   const log=t.mock.method(console,'log',(msg:string)=>resolve(new URL(msg.slice(msg.indexOf('http')))))
-  const close=dashboard(db,'22','1',app)
+  let requests=0
+  const close=dashboard(db,'22','1',app,async()=>{
+    requests++
+    return {summary:'測試摘要',focus:[]}
+  })
   t.after(()=>{close();db.close()})
   const url=await promise
   log.mock.restore()
@@ -33,6 +37,12 @@ test('個人空間拒絕無憑證存取，網頁新增、確認、完成與 Tele
   }
   await call({text:'2099/01/05 交報告'})
   assert.equal((await call()).items[0]?.state,'draft')
+  const headers={authorization:'Bearer '+url.hash.slice(1)}
+  const endpoint=url.origin+'/brief'
+  assert.equal((await (await fetch(endpoint,{headers})).json() as {mode:string}).mode,'local')
+  assert.equal(requests,0)
+  assert.equal((await fetch(endpoint,{headers,method:'POST'})).status,200)
+  assert.equal(requests,1)
   await call({action:'0:1'})
   assert.equal((await call()).items[0]?.alarm,'2099/01/05 09:00')
   await call({action:'done:1'})

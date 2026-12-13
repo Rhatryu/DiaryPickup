@@ -43,8 +43,7 @@ function plan(items:Item[],now:number,events:ReturnType<typeof overview>['events
   const ranked=active.slice().sort((a,b)=>a.due.localeCompare(b.due,'en')||a.id-b.id)
   const focus=ranked.slice(0,3).map(t=>({id:t.id,reason:urgency(t)}))
   const first=ranked[0]
-  const summary=(first?'先看「'+first.title+'」，'+urgency(first)+'。':'目前沒有已確認的待辦。')+
-    (drafts.length?'還有 '+drafts.length+' 張草稿待確認。':'')
+  const summary=first?'先看「'+first.title+'」，'+urgency(first)+'。':'目前沒有已確認的待辦。'
   const key=JSON.stringify({today,open:active.length,pending:drafts.length,priorityIds:focus.map(x=>x.id),
     changes:events.filter(e=>['moved','alarm'].includes(e.kind)&&ranked.slice(0,15).some(x=>x.id===e.id)).slice(0,4).map(({id,kind,before,after})=>({id,kind,before,after})),
     tasks:[...ranked.slice(0,15),...drafts.slice(-5)].map(t=>({id:t.id,title:t.title,state:t.state,due:t.due,

@@ -1,16 +1,16 @@
 <!doctype html><html lang="zh-Hant" data-type="software">
-<meta charset="utf-8"><meta name="page-type" content="software"><meta name="site-kind" content="software"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="page-type" content="software"><meta name="site-kind" content="software"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>拾訊 Pickup · 個人空間</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#182f2a;--sub:#546861;--light:#687a74;--brand:#096552;--paper:#f8f9f6;--rule:#dfe6df;--mint:#e2f2e9;--amber:#995115;--radius:20px;--nav:72px;--gut:clamp(24px,5.55vw,80px)}
+:root{--ink:#182f2a;--sub:#546861;--light:#687a74;--brand:#096552;--paper:#f8f9f6;--rule:#dfe6df;--mint:#e2f2e9;--amber:#995115;--radius:15px;--nav:60px;--gut:clamp(24px,5.55vw,80px)}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 'Segoe UI','Microsoft JhengHei',system-ui,sans-serif;text-rendering:optimizeLegibility}
 button,input,textarea,select{font:inherit;color:inherit}
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;cursor:pointer;padding:8px 12px;min-height:42px;border-radius:12px;font-weight:600;transition:background .18s ease,transform .18s ease,color .18s ease}
 button:hover{background:#e8eee9;transform:translateY(-2px)}button:active{transform:scale(.98)}button:disabled{cursor:wait;opacity:.6}
 :focus-visible{outline:3px solid #248c76;outline-offset:2px}
 [hidden]{display:none!important}
-svg{width:20px;height:20px;flex:none}h1,h2,p{margin:0}h2{font-size:21px;letter-spacing:-.5px}h1{font-size:clamp(30px,2.5vw,38px);letter-spacing:-1px;line-height:1.3}
+svg{width:20px;height:20px;flex:none}h1,h2,p{margin:0}h2{font-size:21px;letter-spacing:-.5px}h1{font-size:clamp(26px,2.3vw,32px);letter-spacing:-1px;line-height:1.3}
 .wrap{max-width:1216px;margin-inline:auto;width:calc(100% - 2 * var(--gut))}
 header{background:white;border-bottom:1px solid var(--rule)}
 header .wrap,.flex,.head,.title,.brand,nav{display:flex;align-items:center;gap:12px}
@@ -21,24 +21,31 @@ nav{margin-right:auto;gap:8px}nav button{color:var(--sub);font-size:15px}
 .on{color:var(--brand);background:var(--mint)}
 .primary{background:var(--brand);color:white;padding:10px 18px}.primary:hover{background:#074c40}
 .skip-link{position:absolute;top:-100px;background:white;z-index:5}.skip-link:focus{top:4px}
-main{padding:32px 0 64px}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;overflow:hidden}
+#dashboard{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+main{padding:20px 0 16px}
 .head,.title{justify-content:space-between}
-.head{margin-bottom:24px}
+.head{margin-bottom:14px}
 #date{font-size:15px;font-weight:600;color:var(--sub);margin-top:4px}
 #status,small,.sub{font-size:14px;color:var(--sub);font-weight:400}
 #status{display:flex;align-items:center;gap:8px}
 #status:before{content:'';width:8px;height:8px;background:#489678;border-radius:50%}
 #status.error:before{background:#c8653b}
-.hero{background:#e2f1e8;border:1px solid #d4e6da;border-radius:var(--radius);position:relative;isolation:isolate;padding:24px 32px;overflow:hidden}
+.hero{background:#e2f1e8;border:1px solid #d4e6da;border-radius:var(--radius);position:relative;isolation:isolate;padding:10px 16px;overflow:hidden}
 .hero canvas{position:absolute;inset:0 0 0 auto;width:44%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent,black 45%)}
-.hero p{font-size:clamp(18px,1.45vw,22px);font-weight:600;max-width:72%;line-height:1.75;letter-spacing:.3px;margin:10px 0 14px;overflow-wrap:anywhere}
+.hero p{font-size:clamp(18px,1.45vw,22px);font-weight:600;max-width:72%;line-height:1.75;letter-spacing:.3px;margin:5px 0 6px;overflow-wrap:anywhere}
+.briefHead{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+#generate{font-size:14px;min-height:34px;background:white;color:var(--brand);padding:5px 10px;border:1px solid #bad9cb}
+#generate:hover{background:#f5faf7}
+nav svg,#generate svg{width:17px;height:17px}
+#close{min-width:38px;margin:0}
 #mode{font-weight:700;color:var(--brand);display:flex;align-items:center;gap:8px}
 #metrics{display:flex;gap:16px;flex-wrap:wrap}#metrics button{font-size:14px;min-height:30px;color:#284f42;padding:0;gap:5px}#metrics button:hover{background:transparent;text-decoration:underline}
-.grid{display:grid;grid-template-columns:1.32fr 1fr;gap:24px;margin-top:24px}
-.box,dialog{padding:24px;background:white;border:1px solid var(--rule);border-radius:var(--radius);min-width:0}
-.title{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1.32fr 1fr;gap:14px;margin-top:14px}
+.box,dialog{padding:16px;background:white;border:1px solid var(--rule);border-radius:var(--radius);min-width:0}
+.title{margin-bottom:5px}
 .title button{color:var(--brand);font-size:14px;padding:6px;gap:4px}
-.row{font-weight:400;display:flex;width:100%;justify-content:flex-start;gap:16px;padding:16px 8px;border-radius:0;text-align:left;overflow-wrap:anywhere}
+.row{font-weight:400;display:flex;width:100%;justify-content:flex-start;gap:12px;padding:10px 6px;border-radius:0;text-align:left;overflow-wrap:anywhere}
 .row:hover{background:#f5f8f4;border-radius:12px}
 .row+.row{border-top:1px solid #ebefeb}
 .row strong{font-size:17px;display:block;margin-bottom:4px;font-weight:650}
@@ -49,7 +56,7 @@ main{padding:32px 0 64px}
 .due{font-size:14px;font-weight:600;color:var(--brand);text-align:right;max-width:145px}
 .hot{color:#a04421}
 #alarm{width:100%;padding:12px 16px;justify-content:flex-start;background:#f3f6f2;margin-top:12px;font-size:14px;text-align:left;color:var(--sub)}
-.event{gap:12px;align-items:flex-start;padding:14px 4px}
+.event{gap:12px;align-items:flex-start;padding:10px 4px}
 .event .badge{width:32px;height:32px;flex:none;display:grid;place-items:center;background:#e7f3ed;color:var(--brand);border-radius:50%}
 .event .badge svg{width:17px}
 .event .pending{color:var(--amber);background:#fff1dc}
@@ -57,35 +64,75 @@ main{padding:32px 0 64px}
 .event time{color:var(--light);font-size:13px;font-weight:400}
 .event strong{font-size:16px}
 .event del{color:var(--light)}
-#waiting{padding:24px 0 0}
+#waiting{padding:14px 0 0}
 #waiting .row{border-radius:12px;background:#fff3e1;color:#753c10;padding:14px 20px}
 #waiting .row small{color:#864c18}
 #waiting .row:hover{background:#ffeaca}
 #filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 input,textarea,select{background:white;border:1px solid #bbc9c2;border-radius:12px;padding:12px;max-width:100%}
-input,textarea{width:100%}textarea{min-height:132px;resize:vertical;margin:16px 0 8px}
+input,textarea{width:100%}
+footer{padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#composer{background:white;border:1px solid #cfdfd6;border-radius:var(--radius);box-shadow:0 5px 20px #14372b0d;overflow:hidden}
+#composeArea{padding:12px 16px 9px}
+.entry{display:flex;align-items:flex-end;gap:8px;background:white;border:1px solid #bfd4ca;border-radius:26px;padding:6px 7px 6px 17px;box-shadow:0 3px 16px #1539270c}
+.entry:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px #09655216}
+#message{resize:none;min-width:0;max-height:min(140px,25dvh);line-height:24px;border:none;padding:8px 0;outline:none}
+#send{border-radius:50%;min-height:40px;width:40px;flex:none;padding:0}
+#send:disabled{background:#cfdfd7;color:#446759;cursor:default;opacity:1;transform:none}
+#hint{display:block;text-align:center;font-size:12px;color:var(--sub);margin-top:5px}
+#exchange{background:#eff5f2;border-bottom:1px solid #dae6df;font-size:14px;overflow-wrap:anywhere}
+#exchange .title{padding:5px 12px 0 18px;margin:0;color:#426458}
+#dismiss{min-height:34px;width:34px}
+#thread{max-height:min(30dvh,360px);overflow:auto;overscroll-behavior:contain;padding:4px 16px 18px;scrollbar-color:#b9cfc4 transparent;scrollbar-width:thin}
+#sentText,#answer{width:fit-content;max-width:min(90%,680px);padding:10px 14px;border-radius:16px}
+#sentText{margin-left:auto;background:#d8eee3;border-bottom-right-radius:4px;white-space:pre-wrap}
+#sentText:has(details[open]) .preview{display:none}
+#sentText details{margin:0;white-space:normal}
+#sentText summary{color:var(--brand);font-size:13px;padding-top:5px}
+#sentText details[open] summary{margin-bottom:8px}
+#sentText details[open] .expand,#sentText details:not([open]) .collapse{display:none}
+.original{white-space:pre-wrap;border-top:1px solid #bcdccc;padding-top:8px}
+.field{display:grid;grid-template-columns:minmax(5em,auto) 1fr;gap:14px;padding:4px 0}
+.field span{color:#486759}
+#answer{background:white;border:1px solid var(--rule);border-bottom-left-radius:4px;margin-top:12px;padding:12px 14px}
+#answer button{width:100%;justify-content:space-between;min-height:42px;padding:10px 12px;margin-top:8px;background:#f2f8f5;border:1px solid #daeae1;color:var(--brand);text-align:left;overflow-wrap:anywhere}
+#answer button:hover{background:var(--mint)}
+@media(max-width:720px){#thread{padding:4px 10px 14px}#composeArea{padding:10px}#answer,#sentText{max-width:96%}}
+
 dialog{color:inherit;width:min(570px,95vw);max-height:88dvh;overflow:auto;overflow-wrap:anywhere;box-shadow:0 24px 80px #102d2729}
 dialog::backdrop{background:#0b211e73;backdrop-filter:blur(4px)}
 dialog p,details{margin:16px 0;white-space:pre-wrap}dialog button{margin:4px}
 summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper);padding:16px;border-radius:12px}
 #notice{color:var(--amber);margin-top:8px}
-.empty{color:var(--sub);padding:32px 0}
+.empty{color:var(--sub);padding:10px 0}
 [data-enter]{animation:enter .42s both ease-out}.grid[data-enter]{animation-delay:.09s}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:1040px){header .wrap{gap:12px}.grid{grid-template-columns:1.2fr 1fr;gap:16px}.box{padding:16px}.row{gap:10px}.hero p{max-width:78%}.brand{font-size:19px}nav{gap:0}nav button{padding:8px}.brand span{display:none}}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.hero p{max-width:85%}.hero canvas{width:35%;opacity:.6}#permissions span{display:none}.brand span{display:inline}header .wrap{gap:6px}}
-@media(max-width:720px){:root{--gut:16px;--radius:16px}header .wrap{flex-wrap:wrap;padding:12px 0 8px}.brand{margin-right:auto}nav{order:4;width:100%;justify-content:space-between;gap:4px}nav button{flex:1;font-size:14px;padding:6px 4px}#add{padding:8px 12px}main{padding-top:24px}.hero{padding:18px}.hero p{max-width:none;line-height:1.65;font-size:17px}.hero canvas{width:46%;height:45px;opacity:.85;mask-image:linear-gradient(0deg,transparent,black 70%)}#metrics{gap:12px}.row{flex-wrap:wrap;padding:14px 0}.rank{width:28px;height:28px;line-height:28px;border-radius:8px;font-size:14px}.row strong{font-size:16px}.due{font-size:13px;max-width:92px}.title h2{font-size:19px}.head{align-items:flex-start;margin-bottom:16px;position:relative}#status{font-size:12px;position:absolute;right:0;top:11px;max-width:47%;line-height:1.3}#date{font-size:14px}.head h1{font-size:25px}.row small{text-wrap:pretty}#waiting .row b,#waiting .row>svg:last-child{display:none}#waiting .row strong{font-size:15px}.grid{margin-top:16px}#waiting{padding-top:16px}#waiting .row{padding:12px}.box{padding:14px}.title{margin-bottom:4px}.event .line{font-size:13px}#filters button{font-size:14px;padding:6px}dialog{padding:16px}.hero p{overflow-wrap:anywhere}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.hero p{max-width:85%}.hero canvas{width:35%;opacity:.6}.brand span{display:inline}header .wrap{gap:6px}}
+@media(max-width:720px){:root{--gut:16px;--radius:16px}header .wrap{flex-wrap:wrap;padding:12px 0 8px}.brand{margin-right:auto}nav{order:4;width:100%;justify-content:space-between;gap:4px}nav button{flex:1;font-size:14px;padding:6px 4px}main{padding-top:14px}.hero{padding:12px}.hero p{max-width:none;line-height:1.65;font-size:17px}.hero canvas{width:46%;height:45px;opacity:.85;mask-image:linear-gradient(0deg,transparent,black 70%)}#metrics{gap:12px}.row{flex-wrap:wrap;padding:10px 0}.rank{width:28px;height:28px;line-height:28px;border-radius:8px;font-size:14px}.row strong{font-size:16px}.due{font-size:13px;max-width:92px}.title h2{font-size:19px}.head{align-items:flex-start;margin-bottom:16px;position:relative}#status{font-size:12px;position:absolute;right:0;top:11px;max-width:47%;line-height:1.3}#date{font-size:14px}.head h1{font-size:25px}.row small{text-wrap:pretty}#waiting .row b,#waiting .row>svg:last-child{display:none}#waiting .row strong{font-size:15px}.grid{margin-top:16px}#waiting{padding-top:16px}#waiting .row{padding:12px}.box{padding:14px}.title{margin-bottom:4px}.event .line{font-size:13px}#filters button{font-size:14px;padding:6px}dialog{padding:16px}.hero p{overflow-wrap:anywhere}}
+@media(max-width:390px){nav svg{display:none}}
+@media(max-height:560px){
+ header .wrap{min-height:42px;padding:2px 0}
+ .brand{display:none}
+ nav{width:100%;justify-content:center;margin:0}
+ footer{padding:4px 0 max(4px,env(safe-area-inset-bottom))}
+ #composeArea{padding:5px 8px}
+ #message{max-height:max(40px,15dvh)}
+ #thread{max-height:23dvh;padding:2px 10px 8px}
+ #exchange .title{padding-top:0}
+ #hint{margin:0;font-size:11px}
+}
 @media(prefers-reduced-motion:reduce){*,[data-enter]{animation:none;transition:none}button:hover{transform:none}}
 </style>
 <header><div class="wrap"><a href="#top" class="skip-link">跳至內容</a>
 <button id="home" class="brand" aria-label="拾訊首頁"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096552"/><path d="M8 11h20L17 21H8z" fill="#b3e5c5"/><path d="m9 25 8-8h10v8z" fill="white"/></svg>拾訊<span>Pickup</span></button>
 <nav id="nav"><button>今日總覽</button><button>任務清單</button><button>異動紀錄</button></nav>
-<button id="permissions" aria-label="來源與授權"><span>來源與授權</span></button><button class="primary" id="add">新增任務</button>
 </div></header>
+<div id="dashboard" tabindex="0" role="region" aria-label="儀表板">
 <main class="wrap app-frame" id="top">
 <div class="head"><div><h1 id="page">今天的重點</h1><p id="date"></p></div><small id="status" role="status">正在同步</small></div>
 <div id="overview">
-<section class="hero" data-enter><canvas aria-hidden="true" id="waves"></canvas><div id="mode">正在整理</div><p id="brief">正在讀取已儲存的待辦與近期異動。</p><div id="metrics"></div></section>
+<section class="hero" data-enter><canvas aria-hidden="true" id="waves"></canvas><div class="briefHead"><div id="mode" role="status">正在整理</div><button id="generate" hidden title="使用 API 額度產生摘要">產生 AI 摘要</button></div><p id="brief">正在讀取已儲存的待辦與近期異動。</p><div id="metrics"></div></section>
 <div id="waiting" hidden></div>
 <div class="grid" data-enter>
 <section class="box"><div class="title"><h2>今日優先</h2><button id="all">所有任務</button></div><div id="focus"></div><button id="alarm" hidden></button></section>
@@ -94,19 +141,37 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
 <section class="box" id="list" hidden><input id="search" type="search" placeholder="搜尋標題、備註或來源" aria-label="搜尋任務"><div id="filters"></div><div id="rows"></div></section>
 <section class="box" id="feed" hidden><div class="title"><h2>近七天的最新 40 筆紀錄</h2></div><div id="events"></div></section>
 </main>
-<dialog id="detail"><div class="title"><h2 id="heading"></h2><button id="close">關閉 ×</button></div><div id="body"></div><div id="notice" role="status"></div></dialog>
+</div>
+<footer class="wrap">
+<form id="composer">
+ <div id="exchange" hidden>
+  <div class="title"><strong>任務對話</strong><button type="button" id="dismiss" aria-label="收起訊息"></button></div>
+  <div id="thread" tabindex="0" role="region" aria-label="聊天紀錄"><div id="sentText"></div><div id="answer" role="status"></div></div>
+ </div>
+ <div id="composeArea">
+ <div class="entry">
+  <textarea id="message" rows="1" maxlength="4000" placeholder="輸入任務或貼上公告…" aria-label="輸入任務" aria-describedby="hint" enterkeyhint="send"></textarea>
+  <button class="primary" id="send" type="submit" aria-label="傳送" title="傳送 (Enter)" disabled></button>
+ </div>
+ <small id="hint">送出後由 OpenAI 整理，確認草稿後才會提醒。</small>
+ </div>
+</form>
+</footer>
+<dialog id="detail"><div class="title"><h2 id="heading"></h2><button id="close" aria-label="關閉" title="關閉"></button></div><div id="body"></div><div id="notice" role="status"></div></dialog>
 <script>
 const $=s=>document.getElementById(s), token=location.hash.slice(1),demo=location.protocol==='file:'||(!token&&location.pathname.endsWith('/index.html')&&!sessionStorage.getItem('pickup-key'))
 if(!demo&&token){sessionStorage.setItem('pickup-key',token);history.replaceState(null,'',location.pathname)}
 const key=demo?'':sessionStorage.getItem('pickup-key')
-const paths={plus:'M12 5v14M5 12h14',arrow:'m9 6 6 6-6 6',clock:'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',change:'M4 7h16l-4-4M20 17H4l4 4',check:'m5 12 5 5 9-10',notice:'M12 5v9m0 4v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',settings:'M3 6h4m4 0h10M3 17h10m4 0h4 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',spark:'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6'}
+const paths={send:'M12 20V4m-7 7 7-7 7 7',arrow:'m9 6 6 6-6 6',clock:'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',change:'M4 7h16l-4-4M20 17H4l4 4',check:'m5 12 5 5 9-10',notice:'M12 5v9m0 4v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',close:'M6 6l12 12M6 18 18 6',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',spark:'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6'}
 function icon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
  for(const [attr,v] of Object.entries({d:paths[name],stroke:'currentColor',fill:'none','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'}))p.setAttribute(attr,v)
  svg.append(p);return svg
 }
-$('add').prepend(icon('plus'));$('permissions').prepend(icon('settings'))
+$('send').append(icon('send'));$('close').append(icon('close'))
+$('generate').prepend(icon('spark'))
+Array.from($('nav').children).forEach((b,i)=>b.prepend(icon(['grid','list','clock'][i])))
 for(const id of ['all','history'])$(id).append(icon('arrow'))
 function landscape(){
  const c=$('waves'),w=c.clientWidth,h=c.clientHeight
@@ -142,7 +207,7 @@ function sample(){
  })
  return {items,events,today:t,watch:false,reviews:[]}
 }
-let data,insight,view=0,tab='待辦',cat='',busy=false,revision=0,lastSignature='',timer
+let data,insight,view=0,tab='待辦',cat='',busy=false,revision=0,lastSignature='',generating=false
 const node=(tag,text,p,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;p.append(e);return e}
 function button(label,p,fn,cls=''){const b=node('button',label,p,cls);b.onclick=fn;return b}
 function modal(title){
@@ -150,13 +215,21 @@ function modal(title){
  if(!$('detail').open)$('detail').showModal()
  return $('body')
 }
+const dialog=$('detail')
+function outside(e){
+ const r=dialog.getBoundingClientRect()
+ return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+}
+let backdrop=false
+dialog.onpointerdown=e=>{backdrop=outside(e)}
+dialog.onclick=e=>{if(backdrop&&outside(e))dialog.close()}
 $('close').onclick=()=>$('detail').close()
 const find=id=>data.items.find(t=>t.id===id)
 function short(s){return s?s.replace(data.today+' ','今天 ').replace(/^\d{4}\//,'').replace('（截止時刻未公布）',' 時刻未定'):''}
 function change(index,name='待辦',category=''){
  if(!data)return
  view=index;tab=name;cat=category;$('search').value=''
- render();window.scrollTo(0,0)
+ render();$('dashboard').scrollTop=0
 }
 ;[...$('nav').children].forEach((b,i)=>b.onclick=()=>change(i))
 $('home').onclick=()=>change(0);$('all').onclick=()=>change(1);$('history').onclick=()=>change(2)
@@ -207,7 +280,8 @@ function render(){
    return
  }
  $('mode').textContent=({ai:'AI 今日摘要',demo:'AI 今日摘要 · 示範文案',pending:'AI 正在整理，本機摘要先顯示',offline:'AI 暫時無法使用 · 本機摘要',local:'本機摘要'})[insight.mode]
- $('mode').prepend(icon('spark'))
+ $('mode').prepend(icon(insight.mode==='ai'||demo?'spark':'list'))
+ $('generate').hidden=!data.aiEnabled||insight.mode==='ai'||!data.items.some(t=>['active','sent','unknown','draft'].includes(t.state))
  $('brief').textContent=insight.summary
  $('metrics').replaceChildren()
  for(const [name,n] of [['今天',today.length],['待辦',active.length],['已過期',late.length]])button(({今天:'今天到期',待辦:'未完成',已過期:'已過期'})[name]+' '+n+' 件',$('metrics'),()=>change(1,name))
@@ -216,13 +290,17 @@ function render(){
    const pending=draft.find(x=>x.before)||draft[0],b=button('',w,()=>count===1&&pending?show(pending):change(1,'待確認'),'row')
    b.append(icon('notice'))
    const mid=node('span','',b,'copy')
-   node('strong',pending?.before?'改期待確認　·　'+pending.title:count+' 件待確認',mid)
-   node('small',pending?.before?short(pending.before)+'  →  '+pending.options.map(short).join(' 或 ')+'　確認前保留原排程':draft.length+' 張草稿，'+data.reviews.length+' 則待核對訊息',mid)
-   node('b',count>1?'查看 '+count+' 件':'查看',b);b.append(icon('arrow'))
+   if(count===1&&pending?.before){
+     node('strong','改期待確認　·　'+pending.title,mid)
+     node('small',short(pending.before)+'  →  '+pending.options.map(short).join(' 或 ')+'　確認前保留原排程',mid)
+   }else{
+     node('span',count+' 件待確認',mid)
+   }
+   node('b','查看',b);b.append(icon('arrow'))
  }
  const f=$('focus');f.replaceChildren()
  insight.focus.forEach(({id,reason},i)=>{const t=find(id);if(t)taskRow(t,f,i+1,reason)})
- if(!f.children.length)node('p','目前沒有待辦。新增一則公告，確認後就會出現在這裡。',f,'empty')
+ if(!f.children.length)node('p','在下方輸入任務，確認後就會出現在這裡。',f,'empty')
  const next=active.filter(t=>t.alarm).sort((a,b)=>a.alarm.localeCompare(b.alarm))[0]
  $('alarm').hidden=!next
  if(next){$('alarm').textContent='下次提醒　'+short(next.alarm)+'　'+next.title;$('alarm').prepend(icon('clock'));$('alarm').onclick=()=>show(next)}
@@ -246,23 +324,77 @@ function show(t){
    node('p','改期或調整提醒請回 Telegram，任務編號 #'+t.id,p,'sub')
  }
 }
-$('add').onclick=()=>{
- const p=modal('新增任務')
- const a=node('textarea','',p);a.placeholder='貼上公告，或輸入「明天 18:00 交期末簡報」';a.maxLength=4000
- node('p','文字和近期任務資料會交給 OpenAI 整理。確認草稿後才會排入提醒。語音請透過 Telegram 傳送。',p,'sub')
- button('整理為草稿',p,()=>{if(a.value.trim())post({text:a.value})},'primary')
- a.focus()
+const message=$('message'),answer=$('answer'),exchange=$('exchange')
+$('dismiss').append(icon('close'))
+$('dismiss').onclick=()=>{exchange.hidden=true;message.focus()}
+function resizeMessage(){
+ message.style.height='auto'
+ message.style.height=message.scrollHeight+'px'
+ $('send').disabled=busy||!message.value.trim()
 }
-$('permissions').onclick=()=>{
- if(!data)return
- const p=modal('來源與授權')
- node('p','Telegram 私訊、語音、網頁　／　群組監看'+(data.watch?'已啟用':'已關閉'),p)
- node('p','群組新訊息先在本機篩選，按「整理公告」後才送出分析。需先取得全員同意，再透過 Telegram 的 /on 授權。',p)
- if(data.watch)button('停止監看並清除待審公告',p,()=>post({action:'off'}),'primary')
- node('h3','摘要與資料使用',p)
- node('p','AI 摘要會使用最多 15 筆待辦和 5 張草稿的標題、期限與狀態，不傳原文。可在設定檔加入 PICKUP_AI_BRIEF=0 後重啟，改用本機摘要。',p)
- node('h3','最近收錄的任務來源',p)
- for(const i of [...new Map(data.items.flatMap(x=>x.originals).map(x=>[JSON.stringify(x),x])).values()].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,5))node('p',i.at+'　'+i.source+'\n'+i.text.slice(0,60),p)
+function displayMessage(text){
+ const sent=$('sentText'),lines=text.split(/\r?\n/)
+ sent.replaceChildren()
+ if(lines.length<=3&&text.length<=100){sent.textContent=text;return}
+ const preview=Array.from(lines[0]).slice(0,60).join('')
+ node('div',preview+'…',sent,'preview')
+ const details=node('details','',sent),label=node('summary','',details)
+ node('span','展開原文',label,'expand')
+ node('span','收合原文',label,'collapse')
+ const body=node('div','',details,'original')
+ const field=/^(允許遲交|成績比重|繳交期限|截止日期|截止時間|開始時間|結束時間|繳交方式|作業名稱|作業類型|滿分|評分方式|附件|課程名稱)(?:\s*[:：\t]\s*| +|$)(.*)$/
+ for(let i=0;i<lines.length;i++){
+   const match=lines[i].trim().match(field)
+   const next=lines[i+1]?.trim()
+   if(match&&(match[2]||(next&&!field.test(next)))){
+     const row=node('div','',body,'field')
+     node('span',match[1],row)
+     node('strong',match[2]||lines[++i].trim(),row)
+   }else body.append(document.createTextNode(lines[i]+(i<lines.length-1?'\n':'')))
+ }
+}
+function revealReply(){
+ const thread=$('thread')
+ thread.scrollTop=thread.scrollHeight
+}
+message.oninput=resizeMessage
+window.addEventListener('resize',resizeMessage)
+message.onkeydown=e=>{
+ if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return
+ e.preventDefault()
+ $('composer').requestSubmit()
+}
+$('composer').onsubmit=async e=>{
+ e.preventDefault()
+ const text=message.value.trim()
+ if(!text||busy)return
+ exchange.hidden=false
+ displayMessage(text)
+ if(demo){answer.textContent='示例僅供瀏覽，請在個人網址傳送任務。';revealReply();return}
+ const known=new Set(data?.items.map(t=>t.id))
+ busy=true;message.value='';message.readOnly=true;resizeMessage()
+ answer.textContent='正在整理任務…'
+ revealReply()
+ try{
+   await api({text})
+   await load()
+   const drafts=data?.items.filter(t=>t.state==='draft'&&!known.has(t.id))||[]
+   answer.textContent=drafts.length?'整理出 '+drafts.length+' 件任務，請點選確認日期。':'訊息已送出，請查看 Telegram 的回覆。'
+   for(const t of drafts){
+     const b=button(t.title+' · '+(t.options.join(' 或 ')||'待補時間'),answer,()=>{
+       const current=find(t.id)
+       if(current)show(current)
+       else b.remove()
+     })
+     b.type='button';b.append(icon('arrow'))
+   }
+ }catch{
+   message.value=text
+   answer.textContent='未收到傳送結果，請先查看 Telegram，再決定是否重送。'
+ }finally{
+   busy=false;message.readOnly=false;resizeMessage()
+   revealReply()
+ }
 }
 async function api(body,url='/api'){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},body:body?JSON.stringify(body):undefined})
@@ -273,9 +405,22 @@ async function post(body){
  if(demo){$('notice').textContent='示例僅供瀏覽。要寫入任務，請用 npm start 開啟個人網址。';return}
  if(busy)return
  busy=true;$('notice').textContent='處理中…'
- try{await api(body);$('detail').close();await load();change(body.text?1:0,'待確認')}
+ try{await api(body);$('detail').close();await load();exchange.hidden=true;change(0)}
  catch{$('notice').textContent='請先到 Telegram 查看結果，確認連線後再試。'}
- finally{busy=false}
+ finally{busy=false;resizeMessage()}
+}
+$('generate').onclick=async()=>{
+ if(generating)return
+ const signature=lastSignature,b=$('generate')
+ generating=true;b.disabled=true;b.lastChild.textContent='整理中…'
+ try{
+   const next=await api({},'/brief')
+   if(signature===lastSignature)insight=next
+ }catch{
+   if(signature===lastSignature)insight={...data.local,mode:'offline'}
+ }finally{
+   generating=false;b.disabled=false;b.lastChild.textContent='產生 AI 摘要';render()
+ }
 }
 async function load(){
  const rev=++revision
@@ -284,19 +429,14 @@ async function load(){
    if(rev!==revision)return
    data=fresh
    $('status').className='';$('status').textContent=demo?'示例 · 僅供瀏覽':'已同步 '+data.updated
-   const signature=JSON.stringify([data.today,data.items,data.events,data.watch,data.reviews])
-   if(signature===lastSignature&&insight.mode==='ai'&&data.updated===timer)return
-   if(signature!==lastSignature)insight=undefined
-   lastSignature=signature;timer=data.updated
+   const signature=JSON.stringify([data.today,data.items,data.events,data.local])
+   if(signature!==lastSignature||insight?.mode==='local')insight=data.local
+   lastSignature=signature
    if(demo){
      insight={mode:'demo',summary:'今天先完成資料分析簡報，晚上再和組員確認展示分工。助教通知人機互動報告延期三天，請核對新期限後再更新提醒。',focus:[{id:1,reason:'先核對圖表來源，再練習五分鐘口頭報告'},{id:2,reason:'整理設備清單，會前確認誰負責操作'},{id:3,reason:'有一則改期通知，先核對助教的原文'}]}
      render();return
    }
-   const focus=data.items.filter(t=>['active','sent','unknown'].includes(t.state)).slice(0,3).map(t=>({id:t.id,reason:'依截止日期排序'}))
-   if(!insight||insight.mode!=='ai'||!focus.every((v,i)=>insight.focus[i]?.id===v.id)||focus.length!==insight.focus.length)insight={mode:'pending',summary:focus.length?'先看「'+find(focus[0].id).title+'」，並核對待確認的公告。':'目前沒有已確認的待辦。',focus}
    render()
-   const next=await api(null,'/brief')
-   if(rev===revision&&next.focus.every(x=>find(x.id))){insight=next;render()}
  }catch{$('status').className='error';$('status').textContent='同步失敗，請重新開啟本機網址'}
 }
 load()

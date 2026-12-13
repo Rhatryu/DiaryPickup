@@ -40,7 +40,7 @@ export function overview(db:DatabaseSync,chat:string,scope:string,now:number){
 }
 
 export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<typeof install>,generate?:Generate){
-  const brief=makeBrief(generate)
+  const brief=makeBrief(generate),localBrief=makeBrief()
   const secret=randomBytes(24).toString('hex'),scope=bot+':'+chat
   let origin='',busy=false
   const server=createServer(async(req,res)=>{
@@ -54,11 +54,14 @@ export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<
       return
     }
     if(!['/api','/brief'].includes(req.url||'')||req.headers.authorization!=='Bearer '+secret)return reply(403,{})
-    if(req.method==='GET'){
+    if(req.method==='GET'||(req.url==='/brief'&&req.method==='POST')){
       const now=Date.now()
       try{
         const data=overview(db,chat,scope,now)
-        return reply(200,req.url==='/brief'?await brief(data.items,now,data.events):data)
+        if(req.url==='/brief'&&req.method==='POST')return reply(200,await brief(data.items,now,data.events))
+        const local=await localBrief(data.items,now,data.events)
+        if(req.url==='/brief')return reply(200,local)
+        return reply(200,{...data,local,aiEnabled:!!generate})
       }catch{return reply(500,{})}
     }
     if(req.url!=='/api')return reply(404,{})

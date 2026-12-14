@@ -126,4 +126,21 @@ npm test             # 執行自動化測試
 npm run typecheck    # 檢查 TypeScript 型別
 npm run format:check # 檢查程式碼格式
 npm run build        # 編譯到 dist 資料夾
+npm run smoke        # 建置後離線驗證 Bot 和網頁儀表板
 ```
+
+## 原始碼導覽
+
+從 `src/main.ts` 看服務如何啟動，從 `src/replay.ts` 看訊息重播流程。兩者共用以下模組。
+
+| 目錄 | 修改時從哪裡開始 |
+| --- | --- |
+| `src/bot/` | Telegram 指令與回呼在 `pickup.ts`，訊息接收在 `inputs.ts`，任務按鈕在 `controls.ts` |
+| `src/tasks/` | 任務型別在 `model.ts`，台北時間與排程在 `time.ts`、`schedule.ts`，SQLite 讀寫在 `store.ts`，提醒發送與重試在 `delivery.ts` |
+| `src/ai/` | 公告解析、摘要、OCR、OpenAI 用戶端與費用估算 |
+| `src/web/` | 儀表板 HTTP 服務，任務操作由 `src/tasks/actions.ts` 處理 |
+| `src/storage/` | 訊息歷史檔案讀寫 |
+| `web/` | 瀏覽器載入的 HTML、CSS 和 JavaScript |
+| `tests/` | 離線測試，包含 Telegram、SQLite 與儀表板整合測試 |
+
+只看原始碼目錄可在專案根目錄執行 `tree src /F /A`（Windows）。`node_modules/` 是安裝的依賴，`dist/` 是編譯輸出，`data/` 是執行時資料。

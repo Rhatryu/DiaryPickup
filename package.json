@@ -10,7 +10,7 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "replay": "tsx src/replay.ts",
-    "smoke": "npm run build && node report/啟動驗證.mjs",
+    "smoke": "npm run build && node --test dist/tests/pickup.test.js dist/tests/dashboard.test.js",
     "test": "node --import tsx --test \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsc",

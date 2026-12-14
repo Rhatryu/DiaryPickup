@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { makeBrief, writer } from '../src/brief.js';
-import { overview } from '../src/dashboard.js';
-import { createStore } from '../src/tasks.js';
-import { createOpenAIClient } from '../src/openai.js';
-import { dateMs } from '../src/extract.js';
+import { makeBrief, writer } from '../src/ai/brief.js';
+import { overview } from '../src/web/dashboard.js';
+import { createStore } from '../src/tasks/store.js';
+import { createOpenAIClient } from '../src/ai/openai.js';
+import { dateMs } from '../src/tasks/time.js';
 
 const at = dateMs('2026/12/13 09:00');
 const item = (id: number, due: string, state = 'active') => ({

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot } from 'grammy';
 import type { InlineKeyboardMarkup, Message } from 'grammy/types';
-import { dateMs, extractTasks, stamp } from './extract.js';
-import { createOpenAIClient } from './openai.js';
-import { install } from './pickup.js';
+import { dateMs, stamp } from './tasks/time.js';
+import { extractTasks } from './ai/extract.js';
+import { createOpenAIClient } from './ai/openai.js';
+import { install } from './bot/pickup.js';
 
 const student = { id: 22, first_name: '小晴', is_bot: false };
 const chat = { id: student.id, type: 'private' as const, first_name: student.first_name };

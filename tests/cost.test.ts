@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatCost, textCost } from '../src/cost.js';
+import { formatCost, textCost } from '../src/ai/cost.js';
 
 test('官方模型預估分開計快取與一般輸入，合計只納入可估算項目', () => {
   assert.equal(textCost('gpt-5.4-mini-2026-03-17', 1000, 200, 100), 0.001065);

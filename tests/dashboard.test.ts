@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot } from 'grammy';
-import { createDashboard, dashboard } from '../src/dashboard.js';
-import { install } from '../src/pickup.js';
-import { createOpenAIClient } from '../src/openai.js';
+import { createDashboard, dashboard } from '../src/web/dashboard.js';
+import { install } from '../src/bot/pickup.js';
+import { createOpenAIClient } from '../src/ai/openai.js';
 
 test('個人空間拒絕無憑證存取，網頁新增、確認、完成與 Telegram 共享紀錄', async (t) => {
   const db = new DatabaseSync(':memory:');

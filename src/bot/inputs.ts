@@ -1,9 +1,9 @@
-import { recognizeImage, maxImage, type Region } from './ocr.js';
+import { recognizeImage, maxImage, type Region } from '../ai/ocr.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { InlineKeyboard, type Composer, type Context } from 'grammy';
 import { toFile, type OpenAI } from 'openai';
-import { formatCost } from './cost.js';
+import { formatCost } from '../ai/cost.js';
 
 type Options = {
   client: OpenAI;

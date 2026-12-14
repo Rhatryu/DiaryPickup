@@ -5,9 +5,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Bot } from 'grammy';
-import { install } from '../src/pickup.js';
-import { extract, dateMs } from '../src/extract.js';
-import { createOpenAIClient } from '../src/openai.js';
+import { install } from '../src/bot/pickup.js';
+import { extract } from '../src/ai/extract.js';
+import { dateMs } from '../src/tasks/time.js';
+import { createOpenAIClient } from '../src/ai/openai.js';
 
 const answer = {
   valid: true,
@@ -159,7 +160,7 @@ test('正式模式原期限前一小時提醒，跨重啟保留草稿', async (t
   assert.equal(s.state(), 'sent');
 });
 
-import { registerUsers } from '../src/users.js';
+import { registerUsers } from '../src/bot/users.js';
 
 test('舊配對可直接恢復本機管理員與排程', async (t) => {
   const db = new DatabaseSync(':memory:');

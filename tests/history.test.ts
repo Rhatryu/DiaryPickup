@@ -9,7 +9,7 @@ import {
   getNextUpdateOffset,
   readHistory,
   type ChatHistoryEntry,
-} from '../src/history.js';
+} from '../src/storage/history.js';
 
 describe('history module', () => {
   let tmpDir: string;

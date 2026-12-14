@@ -1,11 +1,14 @@
+import { controls } from './controls.js';
+import { createDelivery } from '../tasks/delivery.js';
 import type { DatabaseSync } from 'node:sqlite';
-import { extras, evidence } from './extras.js';
+import { extras, evidence } from '../tasks/extras.js';
 import { InputFile, InlineKeyboard, type Bot, type Composer, type Context } from 'grammy';
-import { dateMs, stamp, type Card, type Input, type Candidate } from './extract.js';
+import { dateMs, stamp } from '../tasks/time.js';
+import { type Card, type Input, type Candidate } from '../tasks/model.js';
 import { installInputs } from './inputs.js';
-import { dayOnly, deadline, alarmFor, isFragment, period, withSeconds } from './schedule.js';
-import { WebTaskError, webTasks } from './webTasks.js';
-import { confirmed, createStore, decode, merge, type Task } from './tasks.js';
+import { dayOnly, deadline, alarmFor, isFragment, period, withSeconds } from '../tasks/schedule.js';
+import { TaskError, createTaskActions } from '../tasks/actions.js';
+import { confirmed, createStore, decode, merge, type Task } from '../tasks/store.js';
 
 type Parse = (inputs: Input[], candidates: Candidate[]) => Promise<Card | Card[] | null>;
 const help = [
@@ -26,18 +29,6 @@ const presets = new Map([
   [60, '提前 1 小時'],
   [1440, '提前 1 天'],
 ]);
-
-function controls(t: Task) {
-  const keys = new InlineKeyboard().text('已完成', 'done:' + t.id);
-  if (t.state === 'sent') keys.text('延後 10 分鐘', 'later:' + t.id + ':' + t.sent);
-  if (t.card.target && !t.card.reopen) keys.row().text('復原改期', 'undo:' + t.id);
-  return keys
-    .row()
-    .text('查看原文', 'source:' + t.id)
-    .text('調整提醒', 'adjust:' + t.id)
-    .row()
-    .text('移除任務', 'remove:' + t.id);
-}
 
 export function install(
   bot: Bot,
@@ -503,7 +494,7 @@ export function install(
         await clear();
         await preview(t);
       } catch (e) {
-        await send(e instanceof WebTaskError ? e.message : '操作未完成，請查看 /list');
+        await send(e instanceof TaskError ? e.message : '操作未完成，請查看 /list');
       }
       return;
     }
@@ -692,50 +683,27 @@ export function install(
       controls(store.get(id)!),
     );
   }
+
+  const sendDue = createDelivery(
+    db,
+    chat,
+    now,
+    (task) =>
+      send(
+        `提醒你「${task.card.title}」\n截止時間 ${deadline(task.card, task.due)}\n已經處理好了嗎？`,
+        controls(task),
+      ),
+    () => extra.failed(),
+  );
+  async function tick() {
+    void extra.pulse().catch(() => extra.failed());
+    await sendDue();
+  }
   return Object.assign(tick, {
     submit,
     action,
     demo,
     extra,
-    ...webTasks(store, now, demo, preview, send, notifyActive),
+    ...createTaskActions(store, now, demo, preview, send, notifyActive),
   });
-  async function tick() {
-    void extra.pulse().catch(() => extra.failed());
-    const rows = db
-      .prepare("SELECT * FROM tasks WHERE chat=? AND state='active' AND alarm<=?")
-      .all(chat, now())
-      .map(decode);
-    for (const t of rows) {
-      // Re-check after each await. Another task in the batch could have been rescheduled.
-      const sent = now();
-      if (
-        !db
-          .prepare("UPDATE tasks SET state='sending' WHERE id=? AND state='active' AND alarm=?")
-          .run(t.id, t.alarm).changes
-      )
-        continue;
-      try {
-        await send(
-          '提醒你「' +
-            t.card.title +
-            '」\n截止時間 ' +
-            deadline(t.card, t.due) +
-            '\n已經處理好了嗎？',
-          controls({ ...t, state: 'sent', sent }),
-        );
-      } catch (e) {
-        extra.failed();
-        const err = e as { error_code?: number; parameters?: { retry_after?: number } };
-        const retry = err.error_code === 429 && t.attempts < 3;
-        db.prepare('UPDATE tasks SET state=?,alarm=?,attempts=attempts+1 WHERE id=?').run(
-          retry ? 'active' : 'unknown',
-          now() + 1000 * (err.parameters?.retry_after ?? 30),
-          t.id,
-        );
-        console.error('提醒發送異常', t.id, retry ? '稍後重試' : '請確認送達狀態');
-        continue;
-      }
-      db.prepare("UPDATE tasks SET state='sent',sent=? WHERE id=?").run(sent, t.id);
-    }
-  }
 }

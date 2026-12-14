@@ -2,9 +2,10 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot } from 'grammy';
-import { install } from '../src/pickup.js';
-import { dateMs, type Card, type Input } from '../src/extract.js';
-import { period } from '../src/schedule.js';
+import { install } from '../src/bot/pickup.js';
+import { dateMs } from '../src/tasks/time.js';
+import { type Card, type Input } from '../src/tasks/model.js';
+import { period } from '../src/tasks/schedule.js';
 
 const at = (date: string) => dateMs('2026/12/' + date);
 const task = (title: string, day = '15 18:00'): Card => ({
@@ -309,4 +310,22 @@ test('今天預設時間已過則一分鐘內提醒，過期日不可建立', as
   await s.go(at('14 10:01'));
   await s.push('昨天交報告');
   assert.match(s.last(), /無法確認/);
+});
+
+test('連續收到 429 時最多重試三次', async (t) => {
+  const s = setup(t);
+  s.model.cards = [task('甲')];
+  await s.push('建立');
+  await s.click('0:1');
+  s.setFailure(429);
+  const first = at('15 17:00');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await s.go(first + attempt * 5000);
+    assert.equal(s.get(1).state, 'active');
+  }
+  await s.go(first + 15000);
+  assert.equal(s.get(1).state, 'unknown');
+  s.setFailure(0);
+  await s.go(first + 20000);
+  assert.equal(s.notices(), 0);
 });

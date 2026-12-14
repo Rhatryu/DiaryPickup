@@ -2,9 +2,9 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot, type InlineKeyboard } from 'grammy';
-import { createOpenAIClient } from '../src/openai.js';
-import { installInputs } from '../src/inputs.js';
-import { install } from '../src/pickup.js';
+import { createOpenAIClient } from '../src/ai/openai.js';
+import { installInputs } from '../src/bot/inputs.js';
+import { install } from '../src/bot/pickup.js';
 
 type Sent = { text: string; chat_id: number | string; reply_markup?: InlineKeyboard };
 

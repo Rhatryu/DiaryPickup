@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createOpenAIClient } from '../src/openai.js';
-import { dateMs, stamp, extractTasks } from '../src/extract.js';
+import { createOpenAIClient } from '../src/ai/openai.js';
+import { dateMs, stamp } from '../src/tasks/time.js';
+import { extractTasks } from '../src/ai/extract.js';
 
 const reference = dateMs('2026/12/13 23:55');
 const input = { text: '明天 18:00 交報告', at: reference };

@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_HISTORY_FILE_PATH } from './config.js';
+import { DEFAULT_HISTORY_FILE_PATH } from '../config.js';
 
 export type MessageDirection = 'incoming' | 'outgoing';
 

@@ -1,13 +1,13 @@
-import { writer } from './brief.js';
-import { createDashboard } from './dashboard.js';
+import { writer } from './ai/brief.js';
+import { createDashboard } from './web/dashboard.js';
 import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { loadAppConfig } from './config.js';
-import { createOpenAIClient } from './openai.js';
-import { createTelegramBot } from './telegram.js';
-import { extractTasks } from './extract.js';
-import { install } from './pickup.js';
-import { registerUsers } from './users.js';
+import { createOpenAIClient } from './ai/openai.js';
+import { createTelegramBot } from './bot/telegram.js';
+import { extractTasks } from './ai/extract.js';
+import { install } from './bot/pickup.js';
+import { registerUsers } from './bot/users.js';
 
 async function main() {
   const { telegram, openai } = loadAppConfig();

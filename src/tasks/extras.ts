@@ -1,8 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { stamp, type Card } from './extract.js';
-import { confirmed, decode, merge, type Task, type createStore } from './tasks.js';
+import { stamp } from './time.js';
+import { type Card } from './model.js';
+import { confirmed, decode, merge, type Task, type createStore } from './store.js';
 import { dayOnly, deadline } from './schedule.js';
-import { WebTaskError } from './webTasks.js';
+import { TaskError } from './actions.js';
 
 export function evidence(t: Task) {
   return t.originals
@@ -49,7 +50,7 @@ export function extras(
   }
   function daily(clock: string) {
     if (typeof clock !== 'string' || (clock && !/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)))
-      throw new WebTaskError('請使用 HH:mm');
+      throw new TaskError('請使用 HH:mm');
     db.prepare(
       'INSERT INTO daily(chat,clock) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET clock=excluded.clock',
     ).run(chat, clock);
@@ -94,7 +95,7 @@ export function extras(
   }
   function link(id: number, target: number) {
     if (!Number.isSafeInteger(id) || !Number.isSafeInteger(target))
-      throw new WebTaskError('任務編號無效');
+      throw new TaskError('任務編號無效');
     const draft = store.get(id),
       old = target ? store.get(target) : undefined;
     if (
@@ -103,12 +104,12 @@ export function extras(
       !Number.isSafeInteger(target) ||
       (target && (!old || !confirmed.includes(old.state)))
     )
-      throw new WebTaskError('任務已變更，請重新選擇。');
+      throw new TaskError('任務已變更，請重新選擇。');
     const c = { ...draft.card, unlinked: false, target };
     if (old) {
       merge(c, old);
       if ((!c.dates.length && !c.missing) || (dayOnly(c) && dayOnly(c) === dayOnly(old.card)))
-        throw new WebTaskError('期限相同，不需重排。');
+        throw new TaskError('期限相同，不需重排。');
       c.repeated = oldDate(old, c);
     }
     return store.atomic(() => {
@@ -118,7 +119,7 @@ export function extras(
   }
   function undo(id: number) {
     const t = store.get(id);
-    if (!t) throw new WebTaskError('找不到任務');
+    if (!t) throw new TaskError('找不到任務');
     const done = t.state === 'done';
     const prior = done
       ? t
@@ -126,7 +127,7 @@ export function extras(
         ? store.get(t.card.target)
         : undefined;
     if (!prior || (!done && (prior.state !== 'replaced' || t.card.reopen)))
-      throw new WebTaskError('無法復原這個版本');
+      throw new TaskError('無法復原這個版本');
     const day = dayOnly(prior.card);
     const card: Card = {
       ...prior.card,

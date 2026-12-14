@@ -1,7 +1,7 @@
 import OpenAI, { type ClientOptions } from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import { DEFAULT_OPENAI_MODEL } from './config.js';
-import { readHistory, type ChatHistoryEntry } from './history.js';
+import { DEFAULT_OPENAI_MODEL } from '../config.js';
+import { readHistory, type ChatHistoryEntry } from '../storage/history.js';
 
 export const DEFAULT_SYSTEM_PROMPT =
   '你是一個協助進行 Telegram 與 OpenAI 串接測試的繁體中文助理。請根據近期對話脈絡，給出簡潔、清楚且有禮貌的回覆。';

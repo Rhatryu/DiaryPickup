@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { stamp, type Card, type Candidate, type Input } from './extract.js';
+import { stamp } from './time.js';
+import { type Card, type Candidate, type Input } from './model.js';
 
 import { dayOnly } from './schedule.js';
 

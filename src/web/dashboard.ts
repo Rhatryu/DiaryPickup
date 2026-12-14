@@ -1,17 +1,17 @@
-import { evidence } from './extras.js';
-import { recognizeImage, maxImage } from './ocr.js';
-import { makeBrief, type Generate } from './brief.js';
+import { evidence } from '../tasks/extras.js';
+import { recognizeImage, maxImage } from '../ai/ocr.js';
+import { makeBrief, type Generate } from '../ai/brief.js';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
-import { decode } from './tasks.js';
-import { WebTaskError } from './webTasks.js';
+import { decode } from '../tasks/store.js';
+import { TaskError } from '../tasks/actions.js';
 import type OpenAI from 'openai';
-import { maxAudioBytes, speechModel, transcribeAudio } from './inputs.js';
-import { dateMs, stamp } from './extract.js';
-import { deadline, dayOnly, alarmFor } from './schedule.js';
-import type { install } from './pickup.js';
+import { maxAudioBytes, speechModel, transcribeAudio } from '../bot/inputs.js';
+import { dateMs, stamp } from '../tasks/time.js';
+import { deadline, dayOnly, alarmFor } from '../tasks/schedule.js';
+import type { install } from '../bot/pickup.js';
 
 export function overview(db: DatabaseSync, chat: string, scope: string, now: number, demo = 0) {
   const tasks = db
@@ -302,7 +302,7 @@ export function createDashboard(
       else return reply(400, {});
       reply(200, { ok: true });
     } catch (e) {
-      if (e instanceof WebTaskError) reply(409, { error: e.message });
+      if (e instanceof TaskError) reply(409, { error: e.message });
       else reply(500, {});
     } finally {
       session.user.busy = false;

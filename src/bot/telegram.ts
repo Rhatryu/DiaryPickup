@@ -1,6 +1,6 @@
 import { Bot, type ApiClientOptions, type BotConfig, type Context } from 'grammy';
 import type { Message, Update } from 'grammy/types';
-import { appendHistory, type ChatHistoryEntry } from './history.js';
+import { appendHistory, type ChatHistoryEntry } from '../storage/history.js';
 
 export type TelegramBotMe = Awaited<ReturnType<Bot['api']['getMe']>>;
 type GrammyAbortSignal = Parameters<Bot['api']['getMe']>[0];

@@ -5,19 +5,19 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import type { Transformer } from 'grammy';
 import type { Update } from 'grammy/types';
-import { readHistory } from '../src/history.js';
+import { readHistory } from '../src/storage/history.js';
 import {
   createOpenAIClient,
   generateReplyFromHistory,
   type ChatCompletionClientLike,
-} from '../src/openai.js';
+} from '../src/ai/openai.js';
 import {
   createTelegramBot,
   fetchRecentUpdatesOnce,
   sendTelegramMessage,
   verifyTelegramConnection,
   waitForNextTextMessage,
-} from '../src/telegram.js';
+} from '../src/bot/telegram.js';
 
 describe('end-to-end offline workflow (Telegram + History + OpenAI)', () => {
   let tmpDir: string;

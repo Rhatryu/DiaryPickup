@@ -1,4 +1,5 @@
-import { dateMs, stamp, type Card } from './extract.js';
+import { dateMs, stamp } from './time.js';
+import { type Card } from './model.js';
 
 const day = 86_400_000;
 

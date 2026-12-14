@@ -31,7 +31,9 @@ async function main(){
       client,botToken:telegram.botToken,apiRoot:telegram.apiRoot,groupId:process.env.PICKUP_GROUP_ID
     })
     tick=app
-    if(process.env.PICKUP_WEB!=='0')closeWeb=dashboard(db,chat,telegram.botToken.split(':')[0]!,app,process.env.PICKUP_AI_BRIEF==='0'?undefined:writer(client,openai.model))
+    if(process.env.PICKUP_WEB!=='0')closeWeb=dashboard(db,chat,telegram.botToken.split(':')[0]!,app,
+      process.env.PICKUP_AI_BRIEF==='0'?undefined:writer(client,openai.model),
+      process.env.PICKUP_WEB_TRANSCRIBE==='1'?client:undefined)
   })
   bot.catch(async ({ctx})=>{
     console.error('處理更新失敗',ctx.update.update_id)

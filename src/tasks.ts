@@ -42,6 +42,8 @@ export function createStore(db:DatabaseSync,chat:string){
     END;`)
   db.prepare("UPDATE tasks SET state='unknown' WHERE chat=? AND state='sending'").run(chat)
   function atomic<T>(fn:()=>T){
+    // Batch operations own the outer transaction. Let failures propagate for rollback.
+    if(db.isTransaction)return fn()
     db.exec('BEGIN IMMEDIATE')
     try{
       const result=fn()

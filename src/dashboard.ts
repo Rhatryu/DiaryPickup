@@ -4,21 +4,35 @@ import {randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import type {DatabaseSync} from 'node:sqlite'
 import {decode} from './tasks.js'
-import {stamp} from './extract.js'
-import {deadline,dayOnly} from './schedule.js'
+import {WebTaskError} from './webTasks.js'
+import type OpenAI from 'openai'
+import {maxAudioBytes,speechModel,transcribeAudio} from './inputs.js'
+import {dateMs,stamp} from './extract.js'
+import {deadline,dayOnly,alarmFor} from './schedule.js'
 import type {install} from './pickup.js'
 
-export function overview(db:DatabaseSync,chat:string,scope:string,now:number){
+export function overview(db:DatabaseSync,chat:string,scope:string,now:number,demo=0){
   const tasks=db.prepare("SELECT * FROM tasks WHERE chat=? AND state IN ('active','sending','sent','unknown','draft','done') ORDER BY due,id").all(chat).map(decode)
   const byId=new Map(tasks.map(t=>[t.id,t]))
   const items=tasks.map(t=>{
     const c=t.card
     const old=t.state==='draft'&&c.target?byId.get(c.target):undefined
+    const day=dayOnly(c)
+    const choices=day?[dateMs(day+' 00:00')]:c.dates
     return {id:t.id,title:c.title,notes:c.notes,category:c.category||'其他',state:t.state,
       due:t.due?deadline(c,t.due):'',alarm:t.state==='active'?stamp(t.alarm):'',
       options:t.state!=='draft'?[]:c.missing==='time'&&c.partialDate&&c.sources.length===1?[c.partialDate]:c.dates.map(stamp),
       timing:c.reminderAt?'指定提醒 '+stamp(c.reminderAt):c.leadMinutes!==undefined&&!c.missing?'提前 '+c.leadMinutes+' 分鐘':dayOnly(c)?'預設當天 09:00，若已過則一分鐘內提醒':'預設提前一小時，時間不足時準時提醒',
       before:old?.due?deadline(old.card,old.due):undefined,
+      optionSources:c.sources,partialTime:c.partialTime,partialDate:c.partialDate,
+      previousSource:old?.card.sources[old.card.dates.indexOf(old.due)]??old?.card.sources[0],
+      previews:t.state==='draft'?choices.map(due=>{
+        const alarm=alarmFor(c,due,now,demo)
+        if(alarm<=now||alarm>(day?due+86400000-1:due))return ''
+        if(demo&&c.reminderAt===undefined&&(day||c.leadMinutes===undefined))return '展示模式，確認後 '+demo+' 秒內'
+        if(day&&c.reminderAt===undefined&&alarm<=now+60000)return '確認後一分鐘內'
+        return stamp(alarm)
+      }):[],
       source:c.sources.join('、'),originals:t.originals.map(i=>({at:stamp(i.at),source:i.source||'私訊',text:i.text}))}
   })
   const events=db.prepare(`SELECT e.*,t.card,p.due AS oldDue,p.card AS oldCard FROM task_events e
@@ -39,7 +53,7 @@ export function overview(db:DatabaseSync,chat:string,scope:string,now:number){
     reviews:db.prepare("SELECT kind,body,source FROM input_reviews WHERE scope=? AND expires>? AND kind IN ('notice','voice')").all(scope,now)}
 }
 
-export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<typeof install>,generate?:Generate){
+export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<typeof install>,generate?:Generate,voiceClient?:OpenAI){
   const brief=makeBrief(generate),localBrief=makeBrief()
   const secret=randomBytes(24).toString('hex'),scope=bot+':'+chat
   let origin='',busy=false
@@ -53,15 +67,36 @@ export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<
       try{res.end(readFileSync('web/index.html'))}catch{reply(404,{})}
       return
     }
-    if(!['/api','/brief'].includes(req.url||'')||req.headers.authorization!=='Bearer '+secret)return reply(403,{})
+    if(!['/api','/brief','/transcribe'].includes(req.url||'')||req.headers.authorization!=='Bearer '+secret)return reply(403,{})
+    if(req.url==='/transcribe'){
+      if(!voiceClient||req.method!=='POST')return reply(404,{})
+      if(busy)return reply(409,{})
+      const mime=req.headers['content-type']?.split(';')[0]||''
+      const seconds=Number(req.headers['x-audio-seconds'])
+      if(!['audio/webm','audio/mp4','audio/ogg'].includes(mime)||!Number.isInteger(seconds)||seconds<1||seconds>60)return reply(400,{})
+      busy=true
+      try{
+        const chunks:Buffer[]=[]
+        let size=0
+        for await(const chunk of req){
+          size+=chunk.length
+          if(size>maxAudioBytes)return reply(413,{})
+          chunks.push(chunk)
+        }
+        if(!size)return reply(400,{})
+        const text=await transcribeAudio(voiceClient,Buffer.concat(chunks),[mime.slice(6),mime],seconds)
+        return reply(200,{text})
+      }catch{return reply(502,{})}finally{busy=false}
+    }
     if(req.method==='GET'||(req.url==='/brief'&&req.method==='POST')){
       const now=Date.now()
       try{
-        const data=overview(db,chat,scope,now)
+        const data=overview(db,chat,scope,now,app.demo)
         if(req.url==='/brief'&&req.method==='POST')return reply(200,await brief(data.items,now,data.events))
         const local=await localBrief(data.items,now,data.events)
         if(req.url==='/brief')return reply(200,local)
-        return reply(200,{...data,local,aiEnabled:!!generate})
+        const voice=voiceClient?{origin:new URL(voiceClient.baseURL).origin,model:speechModel()}:undefined
+        return reply(200,{...data,local,aiEnabled:!!generate,voice})
       }catch{return reply(500,{})}
     }
     if(req.url!=='/api')return reply(404,{})
@@ -71,15 +106,17 @@ export function dashboard(db:DatabaseSync,chat:string,bot:string,app:ReturnType<
       const chunks:Buffer[]=[]
       let size=0
       for await(const chunk of req){size+=chunk.length;if(size>18000)return reply(413,{});chunks.push(chunk)}
-      const {text,action}=JSON.parse(Buffer.concat(chunks).toString())
+      const {text,action,edit,batch}=JSON.parse(Buffer.concat(chunks).toString())
+      if(edit!==undefined)return reply(200,await app.editDate(edit))
+      if(batch!==undefined)return reply(200,await app.batch(batch))
       if(action==='off'){
         db.prepare('DELETE FROM input_watch WHERE scope=?').run(scope)
         db.prepare("DELETE FROM input_reviews WHERE scope=? AND group_id<>''").run(scope)
       }else if(typeof action==='string'&&/^(0|1|done|cancel):\d+$/.test(action))await app.action(action)
-      else if(typeof text==='string'&&text.trim()&&text.length<=4000)await app.submit(text.trim(),Date.now(),'網頁')
+      else if(typeof text==='string'&&text.trim()&&text.length<=4000)return reply(200,await app.submit(text.trim(),Date.now(),'網頁')??{ids:[],warnings:['沒有新增草稿，請檢查日期與內容，或查看 Telegram 說明。']})
       else return reply(400,{})
       reply(200,{ok:true})
-    }catch{reply(500,{})}finally{busy=false}
+    }catch(e){if(e instanceof WebTaskError)reply(409,{error:e.message});else reply(500,{})}finally{busy=false}
   })
   server.on('error',()=>console.error('個人空間啟動失敗，Telegram 仍可使用'))
   server.listen(0,'127.0.0.1',()=>{

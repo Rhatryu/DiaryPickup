@@ -3,6 +3,7 @@ import {InlineKeyboard, type Bot,type Composer,type Context} from 'grammy'
 import {dateMs,stamp,type Card,type Input,type Candidate} from './extract.js'
 import {installInputs} from './inputs.js'
 import {dayOnly,deadline,alarmFor, isFragment, period, withSeconds} from './schedule.js'
+import {webTasks} from './webTasks.js'
 import {confirmed,createStore,decode,merge,type Task} from './tasks.js'
 
 type Parse = (inputs:Input[],candidates:Candidate[])=>Promise<Card|Card[]|null>
@@ -161,8 +162,9 @@ export function install(bot:Bot,db:DatabaseSync,chat:string,parse:Parse,demo=0,n
     if(drafts.length>1)await send('整理出 '+drafts.length+' 件待辦，請逐項確認。\n'+drafts.map(t=>'#'+t.id+' '+t.card.title).join('\n'))
     for(const t of drafts)await preview(t)
     for(const msg of warnings)await send(msg)
+    return {ids:drafts.map(t=>t.id),warnings}
   }
-  if(options)installInputs(router,db,chat,options,submit)
+  if(options)installInputs(router,db,chat,options,async(...args)=>{await submit(...args)})
   router.use(async(ctx,next)=>{
     if(String(ctx.chat?.id)===chat && String(ctx.from?.id)===chat && ctx.chat?.type==='private')await next()
     else if(ctx.callbackQuery)await ctx.answerCallbackQuery('無操作權限')
@@ -266,9 +268,13 @@ export function install(bot:Bot,db:DatabaseSync,chat:string,parse:Parse,demo=0,n
       await send('提醒時間已過或晚於截止時間。請用「調整提醒」重新設定。');return
     }
     if(!store.activate(t,due,alarm)){await send(stale);return}
+    await clear()
+    await notifyActive(store.get(t.id)!)
+  }
+  async function notifyActive(t:Task){
+    const {id,card:c,due,alarm}=t,date=dayOnly(c)
     const conflict=date?undefined:db.prepare("SELECT id FROM tasks WHERE chat=? AND state IN ('active','sent','unknown') AND due=? AND id<>? AND json_extract(card,'$.missing') IS NULL LIMIT 1").get(chat,due,id)
     const accelerated=demo && c.leadMinutes===undefined && c.reminderAt===undefined
-    await clear()
     await send([
       (c.target?'已更新提醒':'已建立提醒')+'！ #'+id,'【任務卡片】'+c.title,
       '截止 '+deadline(c,due),(accelerated?'展示模式 ':'')+'提醒 '+withSeconds(alarm),
@@ -278,7 +284,7 @@ export function install(bot:Bot,db:DatabaseSync,chat:string,parse:Parse,demo=0,n
       '到時間會提醒你一次，按「已完成」就不會再通知。'
     ].filter(Boolean).join('\n'),controls(store.get(id)!))
   }
-  return Object.assign(tick,{submit,action})
+  return Object.assign(tick,{submit,action,demo,...webTasks(store,now,demo,preview,send,notifyActive)})
   async function tick(){
     const rows=db.prepare("SELECT * FROM tasks WHERE chat=? AND state='active' AND alarm<=?").all(chat,now()).map(decode)
     for(const t of rows){

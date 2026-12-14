@@ -2,7 +2,7 @@ import type OpenAI from 'openai'
 import {logUsage,stamp} from './extract.js'
 import type {overview} from './dashboard.js'
 
-type Item=ReturnType<typeof overview>['items'][number]
+type Item=Pick<ReturnType<typeof overview>['items'][number],'id'|'state'|'title'|'due'|'options'|'before'>
 type Focus={id:number,reason:string}
 export type Brief={summary:string,focus:Focus[],mode:'ai'|'local'|'pending'|'offline'}
 export type Generate=(input:string)=>Promise<unknown>

@@ -11,7 +11,7 @@ type Options = {
   groupId?: string
 }
 type Submit = (text:string, at:number, source:string) => Promise<void>
-const maxAudioBytes = 5 * 1024 * 1024
+export const maxAudioBytes = 5 * 1024 * 1024
 const maxReviewLength = 3600
 const reviewLifetime = 24 * 60 * 60 * 1000
 
@@ -38,8 +38,16 @@ async function transcribe(ctx:Context, options:Options, seconds:number){
   const data = Buffer.concat(chunks)
   const format = data.toString('ascii',0,4)==='OggS' ? ['ogg','audio/ogg']
     : data.toString('ascii',4,8)==='ftyp' ? ['m4a','audio/mp4'] : ['mp3','audio/mpeg']
-  const model = process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-transcribe'
-  const result = await options.client.audio.transcriptions.create({
+  return transcribeAudio(options.client,data,format,seconds)
+}
+
+export function speechModel(){
+  return process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || 'gpt-transcribe'
+}
+
+export async function transcribeAudio(client:OpenAI,data:Buffer,format:string[],seconds:number){
+  const model=speechModel()
+  const result = await client.audio.transcriptions.create({
     model,
     ...(model==='gpt-transcribe' ? {languages:['zh-tw']} : {language:'zh'}),
     file:await toFile(data,'voice.'+format[0], {type:format[1]})
@@ -47,7 +55,7 @@ async function transcribe(ctx:Context, options:Options, seconds:number){
   const usage = (result as {usage?:{seconds?:number}}).usage
   const duration = usage?.seconds ?? seconds
   const rate = model==='gpt-transcribe' ? 0.0045 : model==='whisper-1' ? 0.006 : undefined
-  const official = options.client.baseURL.replace(/\/+$/,'')==='https://api.openai.com/v1'
+  const official = client.baseURL.replace(/\/+$/,'')==='https://api.openai.com/v1'
   const estimate = ' | '+formatCost(official && rate ? duration*rate/60 : undefined)
   console.info(`[OpenAI] ${model} | 語音 ${duration} 秒${estimate}`)
   return result.text.trim()

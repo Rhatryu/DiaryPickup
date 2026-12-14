@@ -12,7 +12,7 @@ button:hover{background:#e8eee9;transform:translateY(-2px)}button:active{transfo
 [hidden]{display:none!important}
 svg{width:20px;height:20px;flex:none}h1,h2,p{margin:0}h2{font-size:21px;letter-spacing:-.5px}h1{font-size:clamp(26px,2.3vw,32px);letter-spacing:-1px;line-height:1.3}
 .wrap{max-width:1216px;margin-inline:auto;width:calc(100% - 2 * var(--gut))}
-header{background:white;border-bottom:1px solid var(--rule)}
+body>header{background:white;border-bottom:1px solid var(--rule)}
 header .wrap,.flex,.head,.title,.brand,nav{display:flex;align-items:center;gap:12px}
 header .wrap{min-height:var(--nav);gap:24px}
 .brand{padding:0;font-size:21px;font-weight:750;letter-spacing:-.5px;gap:8px}
@@ -22,6 +22,7 @@ nav{margin-right:auto;gap:8px}nav button{color:var(--sub);font-size:15px}
 .primary{background:var(--brand);color:white;padding:10px 18px}.primary:hover{background:#074c40}
 .skip-link{position:absolute;top:-100px;background:white;z-index:5}.skip-link:focus{top:4px}
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;overflow:hidden}
+#dashboard.more{mask-image:linear-gradient(black calc(100% - 18px),transparent)}
 #dashboard{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 main{padding:20px 0 16px}
 .head,.title{justify-content:space-between}
@@ -32,8 +33,8 @@ main{padding:20px 0 16px}
 #status:before{content:'';width:8px;height:8px;background:#489678;border-radius:50%}
 #status.error:before{background:#c8653b}
 .hero{background:#e2f1e8;border:1px solid #d4e6da;border-radius:var(--radius);position:relative;isolation:isolate;padding:10px 16px;overflow:hidden}
-.hero canvas{position:absolute;inset:0 0 0 auto;width:44%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent,black 45%)}
-.hero p{font-size:clamp(18px,1.45vw,22px);font-weight:600;max-width:72%;line-height:1.75;letter-spacing:.3px;margin:5px 0 6px;overflow-wrap:anywhere}
+.hero canvas{position:absolute;inset:0 0 0 auto;width:38%;height:60px;top:auto;opacity:.52;z-index:-1;mask-image:linear-gradient(to right,transparent,black 45%)}
+.hero p{font-size:17px;font-weight:500;max-width:92%;line-height:1.75;letter-spacing:.3px;margin:5px 0 6px;overflow-wrap:anywhere}
 .briefHead{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
 #generate{font-size:14px;min-height:34px;background:white;color:var(--brand);padding:5px 10px;border:1px solid #bad9cb}
 #generate:hover{background:#f5faf7}
@@ -41,7 +42,24 @@ nav svg,#generate svg{width:17px;height:17px}
 #close{min-width:38px;margin:0}
 #mode{font-weight:700;color:var(--brand);display:flex;align-items:center;gap:8px}
 #metrics{display:flex;gap:16px;flex-wrap:wrap}#metrics button{font-size:14px;min-height:30px;color:#284f42;padding:0;gap:5px}#metrics button:hover{background:transparent;text-decoration:underline}
-.grid{display:grid;grid-template-columns:1.32fr 1fr;gap:14px;margin-top:14px}
+.grid{display:grid;grid-template-columns:1.32fr 1fr;gap:14px;align-items:start}
+.side{display:grid;min-width:0;gap:14px;grid-template-columns:minmax(0,1fr)}
+.progress{display:flex;align-items:center;gap:16px;font-size:14px;color:var(--brand);font-weight:600}
+progress{accent-color:var(--brand);flex:1;min-width:0;height:8px;border:0;border-radius:6px;overflow:hidden;background:var(--paper)}
+progress::-webkit-progress-bar{background:#e9eee9}progress::-webkit-progress-value{background:#228867;border-radius:6px}
+.dayLabel{font-weight:600;color:var(--sub);font-size:14px;margin:16px 0 3px}
+.todo{display:flex;align-items:center;gap:4px}
+.todo+.todo{border-top:1px solid #eef1ed}
+.todo .row{flex:1;min-width:0}
+.todo.done strong{color:var(--light);text-decoration:line-through;font-weight:400}
+input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--brand);cursor:pointer}
+.todo input{margin:10px 8px}
+.todo input:checked{appearance:none;padding:0;border-radius:5px;border:0;background:var(--brand);display:grid;place-content:center;cursor:default}
+.todo input:checked:after{content:'';width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.todo input:not(:checked){padding:0}
+.todo .due{border-radius:8px;background:#edf6f0;padding:3px 7px}
+.agenda .row strong{margin:0}
+.agenda .empty{font-size:14px;padding:6px 0}
 .box,dialog{padding:16px;background:white;border:1px solid var(--rule);border-radius:var(--radius);min-width:0}
 .title{margin-bottom:5px}
 .title button{color:var(--brand);font-size:14px;padding:6px;gap:4px}
@@ -51,8 +69,6 @@ nav svg,#generate svg{width:17px;height:17px}
 .row strong{font-size:17px;display:block;margin-bottom:4px;font-weight:650}
 .row small{display:block;line-height:1.6}
 .copy{flex:1;min-width:0}
-.rank{font-size:16px;color:#086857;background:#e5f3eb;width:36px;height:36px;border-radius:12px;text-align:center;line-height:36px;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
-.row:first-child .rank{background:#11634f;color:white}
 .due{font-size:14px;font-weight:600;color:var(--brand);text-align:right;max-width:145px}
 .hot{color:#a04421}
 #alarm{width:100%;padding:12px 16px;justify-content:flex-start;background:#f3f6f2;margin-top:12px;font-size:14px;text-align:left;color:var(--sub)}
@@ -64,19 +80,20 @@ nav svg,#generate svg{width:17px;height:17px}
 .event time{color:var(--light);font-size:13px;font-weight:400}
 .event strong{font-size:16px}
 .event del{color:var(--light)}
-#waiting{padding:14px 0 0}
-#waiting .row{border-radius:12px;background:#fff3e1;color:#753c10;padding:14px 20px}
+
+#waiting .row{border-radius:12px;background:#fff3e1;color:#753c10;padding:10px 14px}
 #waiting .row small{color:#864c18}
 #waiting .row:hover{background:#ffeaca}
 #filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 input,textarea,select{background:white;border:1px solid #bbc9c2;border-radius:12px;padding:12px;max-width:100%}
 input,textarea{width:100%}
+footer.wrap{max-width:880px}
 footer{padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #composer{background:white;border:1px solid #cfdfd6;border-radius:var(--radius);box-shadow:0 5px 20px #14372b0d;overflow:hidden}
 #composeArea{padding:12px 16px 9px}
-.entry{display:flex;align-items:flex-end;gap:8px;background:white;border:1px solid #bfd4ca;border-radius:26px;padding:6px 7px 6px 17px;box-shadow:0 3px 16px #1539270c}
+.entry{display:flex;align-items:flex-end;gap:4px;background:white;border:1px solid #bfd4ca;border-radius:26px;padding:5px 7px 5px 12px;box-shadow:0 3px 16px #1539270c}
 .entry:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px #09655216}
-#message{resize:none;min-width:0;max-height:min(140px,25dvh);line-height:24px;border:none;padding:8px 0;outline:none}
+#message{resize:none;min-width:0;max-height:min(120px,18dvh);line-height:24px;border:none;padding:8px 0;outline:none}
 #send{border-radius:50%;min-height:40px;width:40px;flex:none;padding:0}
 #send:disabled{background:#cfdfd7;color:#446759;cursor:default;opacity:1;transform:none}
 #hint{display:block;text-align:center;font-size:12px;color:var(--sub);margin-top:5px}
@@ -95,8 +112,43 @@ footer{padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .field{display:grid;grid-template-columns:minmax(5em,auto) 1fr;gap:14px;padding:4px 0}
 .field span{color:#486759}
 #answer{background:white;border:1px solid var(--rule);border-bottom-left-radius:4px;margin-top:12px;padding:12px 14px}
-#answer button{width:100%;justify-content:space-between;min-height:42px;padding:10px 12px;margin-top:8px;background:#f2f8f5;border:1px solid #daeae1;color:var(--brand);text-align:left;overflow-wrap:anywhere}
-#answer button:hover{background:var(--mint)}
+#feedback{color:var(--brand);font-weight:600;font-size:14px;padding:0 6px 7px;max-height:9dvh;overflow:auto;overflow-wrap:anywhere}
+#resume,#mic{padding:6px;color:var(--brand);border-radius:50%;min-height:40px;width:38px;flex:none}
+#mic.recording{color:#ad4528;background:#ffefe6}
+#exchange.large #thread{max-height:min(44dvh,550px)}
+#answer:has(.draftCard){width:100%;max-width:100%;border:0;padding:0;background:none}
+#answer button,.draftCard button{font-size:14px;min-height:36px;padding:6px 10px}
+#answer .summaryLine{padding:4px 0 8px;color:#37544c}
+.draftCard{background:white;padding:12px;border:1px solid var(--rule);border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.draftCard+.draftCard{margin-top:8px}
+.draftCard header{display:flex;align-items:center;justify-content:space-between;gap:8px;border:none}
+.draftCard .draftName{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:650}
+.draftCard small,.draftCard summary{display:block;color:var(--sub);font-size:13px}
+.draftCard details{white-space:normal;margin:7px 0}
+.draftCard details p{margin:6px 0;white-space:pre-wrap}
+.draftCard summary{display:list-item}
+.options,.dateForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px;margin:8px 0}
+.options .choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;border:1px solid #cadad1;border-radius:10px;padding:9px 12px}
+.options .chosen{background:#e8f6ee;border-color:var(--brand);color:var(--brand)}
+.choice small{font-weight:400}
+.choice.previous{background:var(--paper);color:var(--sub)}
+.reviewActions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:8px}
+.reviewActions .quiet{margin-right:auto;color:var(--sub)}
+.reviewActions .primary{padding-inline:16px}
+.batchBar{background:white;padding:7px 10px;border-radius:12px;border:1px solid var(--rule);position:sticky;bottom:0}
+.dateForm label{font-size:14px;color:var(--sub);min-width:0}
+.dateForm input{margin-top:6px;padding:10px 6px;min-width:0}
+#answer .draftCard details p{max-height:140px;overflow:auto}
+#answer button:disabled{cursor:not-allowed}
+#answer .draftCard .draftName{overflow-wrap:anywhere;min-width:0}
+.draftCard header button{flex:none}
+#thread{scroll-padding-bottom:64px}
+@media(max-width:720px) and (max-height:690px){
+ #exchange.large #thread{max-height:32dvh}
+ #message{max-height:72px}
+ #composeArea{padding:6px}
+}
+@media(max-width:720px){.agenda{order:1}.side{display:contents}.hero{order:2}.side .box{order:3}#waiting{order:0}.options{grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))}.batchBar{gap:0;padding:4px;bottom:-6px}#answer .batchBar button{padding:5px 7px;font-size:13px}.draftCard{padding:10px}.reviewActions{gap:4px}}
 @media(max-width:720px){#thread{padding:4px 10px 14px}#composeArea{padding:10px}#answer,#sentText{max-width:96%}}
 
 dialog{color:inherit;width:min(570px,95vw);max-height:88dvh;overflow:auto;overflow-wrap:anywhere;box-shadow:0 24px 80px #102d2729}
@@ -109,9 +161,10 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:1040px){header .wrap{gap:12px}.grid{grid-template-columns:1.2fr 1fr;gap:16px}.box{padding:16px}.row{gap:10px}.hero p{max-width:78%}.brand{font-size:19px}nav{gap:0}nav button{padding:8px}.brand span{display:none}}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hero p{max-width:85%}.hero canvas{width:35%;opacity:.6}.brand span{display:inline}header .wrap{gap:6px}}
-@media(max-width:720px){:root{--gut:16px;--radius:16px}header .wrap{flex-wrap:wrap;padding:12px 0 8px}.brand{margin-right:auto}nav{order:4;width:100%;justify-content:space-between;gap:4px}nav button{flex:1;font-size:14px;padding:6px 4px}main{padding-top:14px}.hero{padding:12px}.hero p{max-width:none;line-height:1.65;font-size:17px}.hero canvas{width:46%;height:45px;opacity:.85;mask-image:linear-gradient(0deg,transparent,black 70%)}#metrics{gap:12px}.row{flex-wrap:wrap;padding:10px 0}.rank{width:28px;height:28px;line-height:28px;border-radius:8px;font-size:14px}.row strong{font-size:16px}.due{font-size:13px;max-width:92px}.title h2{font-size:19px}.head{align-items:flex-start;margin-bottom:16px;position:relative}#status{font-size:12px;position:absolute;right:0;top:11px;max-width:47%;line-height:1.3}#date{font-size:14px}.head h1{font-size:25px}.row small{text-wrap:pretty}#waiting .row b,#waiting .row>svg:last-child{display:none}#waiting .row strong{font-size:15px}.grid{margin-top:16px}#waiting{padding-top:16px}#waiting .row{padding:12px}.box{padding:14px}.title{margin-bottom:4px}.event .line{font-size:13px}#filters button{font-size:14px;padding:6px}dialog{padding:16px}.hero p{overflow-wrap:anywhere}}
+@media(max-width:720px){:root{--gut:16px;--radius:16px}header .wrap{flex-wrap:wrap;padding:12px 0 8px}.brand{margin-right:auto}nav{order:4;width:100%;justify-content:space-between;gap:4px}nav button{flex:1;font-size:14px;padding:6px 4px}main{padding-top:14px}.hero{padding:12px}.hero p{max-width:none;line-height:1.65;font-size:17px}.hero canvas{width:46%;height:45px;opacity:.85;mask-image:linear-gradient(0deg,transparent,black 70%)}#metrics{gap:12px}.row{flex-wrap:wrap;padding:10px 0}.row strong{font-size:16px}.due{font-size:13px;max-width:92px}.title h2{font-size:19px}.head{align-items:flex-start;margin-bottom:16px;position:relative}#status{font-size:12px;position:absolute;right:0;top:11px;max-width:47%;line-height:1.3}#date{font-size:14px}.head h1{font-size:25px}.row small{text-wrap:pretty}#waiting .row b,#waiting .row>svg:last-child{display:none}#waiting .row strong{font-size:15px}#waiting .row{padding:12px}.box{padding:14px}.title{margin-bottom:4px}.event .line{font-size:13px}#filters button{font-size:14px;padding:6px}dialog{padding:16px}.hero p{overflow-wrap:anywhere}}
 @media(max-width:390px){nav svg{display:none}}
 @media(max-height:560px){
+ #exchange.large #thread{max-height:28dvh}
  header .wrap{min-height:42px;padding:2px 0}
  .brand{display:none}
  nav{width:100%;justify-content:center;margin:0}
@@ -119,6 +172,7 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
  #composeArea{padding:5px 8px}
  #message{max-height:max(40px,15dvh)}
  #thread{max-height:23dvh;padding:2px 10px 8px}
+ .batchBar{position:static}
  #exchange .title{padding-top:0}
  #hint{margin:0;font-size:11px}
 }
@@ -126,18 +180,23 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
 </style>
 <header><div class="wrap"><a href="#top" class="skip-link">跳至內容</a>
 <button id="home" class="brand" aria-label="拾訊首頁"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096552"/><path d="M8 11h20L17 21H8z" fill="#b3e5c5"/><path d="m9 25 8-8h10v8z" fill="white"/></svg>拾訊<span>Pickup</span></button>
-<nav id="nav"><button>今日總覽</button><button>任務清單</button><button>異動紀錄</button></nav>
+<nav id="nav"><button>我的空間</button><button>任務清單</button><button>異動紀錄</button></nav>
 </div></header>
 <div id="dashboard" tabindex="0" role="region" aria-label="儀表板">
 <main class="wrap app-frame" id="top">
-<div class="head"><div><h1 id="page">今天的重點</h1><p id="date"></p></div><small id="status" role="status">正在同步</small></div>
+<div class="head"><div><h1 id="page">我的空間</h1><p id="date"></p></div><small id="status" role="status">正在同步</small></div>
 <div id="overview">
-<section class="hero" data-enter><canvas aria-hidden="true" id="waves"></canvas><div class="briefHead"><div id="mode" role="status">正在整理</div><button id="generate" hidden title="使用 API 額度產生摘要">產生 AI 摘要</button></div><p id="brief">正在讀取已儲存的待辦與近期異動。</p><div id="metrics"></div></section>
-<div id="waiting" hidden></div>
 <div class="grid" data-enter>
-<section class="box"><div class="title"><h2>今日優先</h2><button id="all">所有任務</button></div><div id="focus"></div><button id="alarm" hidden></button></section>
+<section class="box agenda">
+ <div class="title"><h2>待辦</h2><button id="all">所有任務</button></div>
+ <div class="progress"><progress id="progress" aria-label="今天完成進度"></progress><span id="ratio"></span></div>
+ <div id="focus"></div><button id="alarm" hidden></button>
+</section>
+<div class="side">
+ <div id="waiting" hidden></div>
+ <section class="hero" aria-label="今天的重點"><canvas aria-hidden="true" id="waves"></canvas><div class="briefHead"><div id="mode" role="status">正在整理</div><button id="generate" hidden title="使用 API 額度產生摘要">產生 AI 摘要</button></div><p id="brief">正在讀取已儲存的待辦與近期異動。</p><div id="metrics"></div></section>
 <section class="box"><div class="title"><h2>最近異動</h2><button id="history">近七天</button></div><div id="recent"></div></section>
-</div></div>
+</div></div></div>
 <section class="box" id="list" hidden><input id="search" type="search" placeholder="搜尋標題、備註或來源" aria-label="搜尋任務"><div id="filters"></div><div id="rows"></div></section>
 <section class="box" id="feed" hidden><div class="title"><h2>近七天的最新 40 筆紀錄</h2></div><div id="events"></div></section>
 </main>
@@ -145,12 +204,15 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
 <footer class="wrap">
 <form id="composer">
  <div id="exchange" hidden>
-  <div class="title"><strong>任務對話</strong><button type="button" id="dismiss" aria-label="收起訊息"></button></div>
+  <div class="title"><strong>任務對話</strong><div><button type="button" id="expand">展開</button><button type="button" id="dismiss" aria-label="收起訊息" title="收起訊息"></button></div></div>
   <div id="thread" tabindex="0" role="region" aria-label="聊天紀錄"><div id="sentText"></div><div id="answer" role="status"></div></div>
  </div>
  <div id="composeArea">
+ <div id="feedback" role="status" hidden></div>
  <div class="entry">
+  <button type="button" id="resume" title="開啟上次對話" aria-label="開啟上次對話" hidden></button>
   <textarea id="message" rows="1" maxlength="4000" placeholder="輸入任務或貼上公告…" aria-label="輸入任務" aria-describedby="hint" enterkeyhint="send"></textarea>
+  <button type="button" id="mic" title="語音輸入" aria-label="語音輸入"></button>
   <button class="primary" id="send" type="submit" aria-label="傳送" title="傳送 (Enter)" disabled></button>
  </div>
  <small id="hint">送出後由 OpenAI 整理，確認草稿後才會提醒。</small>
@@ -162,7 +224,7 @@ summary{cursor:pointer;font-weight:600}details p,.callout{background:var(--paper
 const $=s=>document.getElementById(s), token=location.hash.slice(1),demo=location.protocol==='file:'||(!token&&location.pathname.endsWith('/index.html')&&!sessionStorage.getItem('pickup-key'))
 if(!demo&&token){sessionStorage.setItem('pickup-key',token);history.replaceState(null,'',location.pathname)}
 const key=demo?'':sessionStorage.getItem('pickup-key')
-const paths={send:'M12 20V4m-7 7 7-7 7 7',arrow:'m9 6 6 6-6 6',clock:'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',change:'M4 7h16l-4-4M20 17H4l4 4',check:'m5 12 5 5 9-10',notice:'M12 5v9m0 4v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',close:'M6 6l12 12M6 18 18 6',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',spark:'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6'}
+const paths={plus:'M5 12h14M12 5v14',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8',chat:'M3 4h18v13H9l-6 4zM8 9h8m-8 4h5',stop:'M6 6h12v12H6z',down:'m6 9 6 6 6-6',send:'M12 20V4m-7 7 7-7 7 7',arrow:'m9 6 6 6-6 6',clock:'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',change:'M4 7h16l-4-4M20 17H4l4 4',check:'m5 12 5 5 9-10',notice:'M12 5v9m0 4v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',close:'M6 6l12 12M6 18 18 6',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',spark:'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6'}
 function icon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
@@ -190,6 +252,13 @@ function landscape(){
  }
 }
 new ResizeObserver(landscape).observe($('waves'))
+const scroller=$('dashboard')
+function markOverflow(){
+ scroller.classList.toggle('more',scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop>3)
+}
+const layoutObserver=new ResizeObserver(markOverflow)
+layoutObserver.observe(scroller);layoutObserver.observe($('top'))
+scroller.onscroll=markOverflow
 const dates=n=>new Date(Date.now()+28800000+86400000*n).toISOString().slice(0,10).replaceAll('-','/')
 function sample(){
  const t=dates(0),items=[
@@ -200,7 +269,7 @@ function sample(){
  ['歸還圖書館借書','生活','done',t+' 12:00','私訊','請攜帶學生證。',''],
  ['繳交設計課海報','課業','active',dates(5)+'（截止時刻未公布）','轉傳訊息','上傳海報電子檔。',dates(5)+' 09:00']
  ].map(([title,category,state,due,source,notes,alarm],i)=>({id:i+1,title,category,state,due,source,notes,alarm,options:i===3?[dates(5)+' 18:00']:[],before:i===3?dates(2)+' 18:00':'',originals:[{source,at:t+(i===3?' 09:20':' 08:30'),text:title+' '+(due||dates(5)+' 18:00')+'。'+notes}]}))
- items[3].originals.unshift(...items[2].originals)
+ items[3].previousSource=items[2].source;items[3].previews=[dates(5)+' 17:00'];items[3].originals.unshift(...items[2].originals)
  const events=[[4,'draft','09:20'],[5,'done','08:55'],[2,'alarm','08:40'],[1,'active','08:30']].map(([id,kind,time])=>{
    const a=items[id-1]
    return {id,title:a.title,kind,at:t+' '+time,before:id===2?t+' 19:00':a.before,after:id===2?a.alarm:a.options[0]||a.due}
@@ -209,7 +278,7 @@ function sample(){
 }
 let data,insight,view=0,tab='待辦',cat='',busy=false,revision=0,lastSignature='',generating=false
 const node=(tag,text,p,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;p.append(e);return e}
-function button(label,p,fn,cls=''){const b=node('button',label,p,cls);b.onclick=fn;return b}
+function button(label,p,fn,cls=''){const b=node('button',label,p,cls);b.type='button';b.onclick=fn;return b}
 function modal(title){
  $('heading').textContent=title;$('body').replaceChildren();$('notice').textContent=''
  if(!$('detail').open)$('detail').showModal()
@@ -248,20 +317,51 @@ function eventRow(e,p){
  if(e.before&&e.after){const diff=node('small','',mid);node(e.kind==='draft'?'span':'del',short(e.before),diff);diff.append('  →  '+short(e.after))}
  else if(e.after&&!['done','removed','cancelled'].includes(e.kind))node('small','截止 '+short(e.after),mid)
 }
-function taskRow(t,p,n,reason){
- const row=button('',p,()=>show(t),'row')
- if(n)node('span',String(n).padStart(2,'0'),row,'rank')
+function pretty(value){
+ if(!value)return '日期待補'
+ const date=value.slice(0,10),weekday='日一二三四五六'[new Date(date.replaceAll('/','-')+'T12:00:00').getDay()]
+ return date+'（'+weekday+'）'+(value.slice(10,11)===' '?value.slice(11):'時刻未定')
+}
+function taskRow(t,p,compact=false){
+ const group=node('div','',p,'todo '+t.state)
+ if(!['draft','sending'].includes(t.state)){
+   const check=node('input','',group)
+   check.type='checkbox';check.checked=check.disabled=t.state==='done'
+   check.setAttribute('aria-label',(check.checked?'已完成 ':'標記完成 ')+t.title)
+   check.onchange=()=>{check.checked=false;finish(t)}
+ }
+ const row=button('',group,()=>show(t),'row')
  const mid=node('span','',row,'copy')
  node('strong',t.title,mid)
- node('small',reason||t.category+' · '+t.source,mid)
- node('span',t.before?'改期待確認':short(t.due)||'草稿',row,'due'+(t.due&&t.due.slice(0,10)<=data.today&&t.state!=='done'?' hot':''))
+ const reason=insight?.mode==='ai'&&insight.focus.find(x=>x.id===t.id)?.reason
+ if(!compact||reason)node('small',compact?reason:t.category+' · '+t.source,mid)
+ const due=compact?(t.due.slice(10,11)===' '?t.due.slice(11):'時刻未定'):short(t.due)
+ node('span',t.before?'改期待確認':due||'草稿',row,'due'+(t.due&&t.due.slice(0,10)<data.today&&t.state!=='done'?' hot':''))
+}
+function agenda(active,today,late){
+ const f=$('focus'),done=data.items.filter(t=>t.state==='done'&&t.due.startsWith(data.today))
+ const total=today.length+done.length
+ $('progress').max=total||1;$('progress').value=done.length
+ $('ratio').textContent=total?'今天 '+done.length+' / '+total+' 完成':'今天沒有到期待辦'
+ const tomorrow=new Date(Date.parse(data.today.replaceAll('/','-')+'T00:00:00Z')+86400000).toISOString().slice(0,10).replaceAll('-','/')
+ f.replaceChildren()
+ function section(label,items,empty='',compact=false){
+   if(!items.length&&!empty)return
+   node('div',label,f,'dayLabel')
+   if(!items.length)node('p',empty,f,'empty')
+   for(const t of items)taskRow(t,f,compact)
+ }
+ section('已過期',late)
+ section('今天 · '+data.today.slice(5),[...today,...done],'今天沒有待辦，可以從下方輸入。',true)
+ section('明天 · '+tomorrow.slice(5),active.filter(t=>t.due.startsWith(tomorrow)),'明天尚未安排任務。',true)
+ section('接下來',active.filter(t=>t.due.slice(0,10)>tomorrow).slice(0,3))
 }
 function render(){
  if(!data)return
  const active=data.items.filter(x=>!['draft','done'].includes(x.state)),today=active.filter(x=>x.due.startsWith(data.today)),late=active.filter(x=>x.due.slice(0,10)<data.today)
  const draft=data.items.filter(x=>x.state==='draft'),count=draft.length+data.reviews.length
  const groups={'待辦':active,'今天':today,'已過期':late,'待確認':draft,'已完成':data.items.filter(x=>x.state==='done')}
- $('page').textContent=['今天的重點','任務清單','異動紀錄'][view]
+ $('page').textContent=['我的空間','任務清單','異動紀錄'][view]
  $('date').textContent=data.today.replace(/\d{4}\/(\d+)\/(\d+)/,(_,m,d)=>Number(m)+' 月 '+Number(d)+' 日')+'　星期'+'日一二三四五六'[new Date(data.today.replaceAll('/','-')+'T12:00:00').getDay()]+'　／　台北時間'
  ;[...$('nav').children].forEach((b,i)=>b.className=i===view?'on':'')
  ;['overview','list','feed'].forEach((id,i)=>$(id).hidden=i!==view)
@@ -274,6 +374,7 @@ function render(){
    for(const c of ['',...new Set(groups[tab].map(t=>t.category))])node('option',c||'所有分類',select).value=c
    select.value=cat;select.onchange=()=>{cat=select.value;render()}
    const rows=$('rows');rows.replaceChildren()
+   if(tab==='待確認'&&draft.length>1)button('批次核對 '+Math.min(10,draft.length)+' 件草稿',rows,()=>review(draft.slice(0,10).map(t=>t.id)),'on')
    if(tab==='待確認')for(const r of data.reviews)button(r.source+' · '+r.body.slice(0,30)+'　回 Telegram 核對',rows,()=>{const p=modal(r.source);node('p',r.body,p);node('small','請在 Telegram 私訊核對後再整理。',p)},'row')
    for(const t of groups[tab])if((!cat||t.category===cat)&&[t.title,t.notes,t.source].join('').toLowerCase().includes($('search').value.trim().toLowerCase()))taskRow(t,rows)
    if(!rows.children.length)node('p','沒有符合的事項。',rows,'empty')
@@ -284,7 +385,7 @@ function render(){
  $('generate').hidden=!data.aiEnabled||insight.mode==='ai'||!data.items.some(t=>['active','sent','unknown','draft'].includes(t.state))
  $('brief').textContent=insight.summary
  $('metrics').replaceChildren()
- for(const [name,n] of [['今天',today.length],['待辦',active.length],['已過期',late.length]])button(({今天:'今天到期',待辦:'未完成',已過期:'已過期'})[name]+' '+n+' 件',$('metrics'),()=>change(1,name))
+ for(const [name,n] of [['今天',today.length],['待辦',active.length],['已過期',late.length]])button(({今天:'今天尚餘',待辦:'未完成',已過期:'已過期'})[name]+' '+n+' 件',$('metrics'),()=>change(1,name))
  const w=$('waiting');w.replaceChildren();w.hidden=!count
  if(count){
    const pending=draft.find(x=>x.before)||draft[0],b=button('',w,()=>count===1&&pending?show(pending):change(1,'待確認'),'row')
@@ -298,39 +399,169 @@ function render(){
    }
    node('b','查看',b);b.append(icon('arrow'))
  }
- const f=$('focus');f.replaceChildren()
- insight.focus.forEach(({id,reason},i)=>{const t=find(id);if(t)taskRow(t,f,i+1,reason)})
- if(!f.children.length)node('p','在下方輸入任務，確認後就會出現在這裡。',f,'empty')
+ agenda(active,today,late)
  const next=active.filter(t=>t.alarm).sort((a,b)=>a.alarm.localeCompare(b.alarm))[0]
  $('alarm').hidden=!next
  if(next){$('alarm').textContent='下次提醒　'+short(next.alarm)+'　'+next.title;$('alarm').prepend(icon('clock'));$('alarm').onclick=()=>show(next)}
  fillEvents($('recent'),data.events.slice(0,3))
 }
+function originals(t,p){
+ const d=node('details','',p);node('summary','查看原文 · '+t.originals.length+' 則',d)
+ for(const i of t.originals)node('p',i.at+'　'+i.source+'\n'+i.text,d)
+}
 function show(t){
+ if(t.state==='draft'){review([t.id]);return}
  const p=modal(t.title)
  node('small','#'+t.id+'　'+t.category+'　·　'+t.source,p)
  node('p',t.notes,p)
- if(t.before)node('p','原截止　'+t.before+'\n新期限　'+(t.options.join(' 或 ')||'待補')+'\n確認後才替換原排程。',p,'callout')
- else if(t.due)node('p','截止　'+t.due,p)
- node('p',t.alarm?'提醒　'+t.alarm:({sent:'已提醒',unknown:'送達狀態未明，請查閱 Telegram',sending:'發送中',done:'已完成',draft:t.timing||'提前一小時提醒'})[t.state]||'',p)
- const d=node('details','',p);node('summary','查看原文 · '+t.originals.length+' 則',d)
- for(const i of t.originals)node('p',i.source+'　'+i.at+'\n'+i.text,d)
- if(t.state==='draft'){
-   for(const [idx,day] of t.options.entries())button((t.before?'確認改期至 ':'確認建立 ')+day,p,()=>post({action:idx+':'+t.id}),'primary')
-   if(!t.options.length)node('p','請在 Telegram 補充資訊，使用 /fill '+t.id+' 日期 時間',p)
-   button(t.before?'保留原期限':'取消草稿',p,()=>post({action:'cancel:'+t.id}))
- }else if(!['done','sending'].includes(t.state)){
-   button('標記完成',p,()=>post({action:'done:'+t.id}),'primary')
-   node('p','改期或調整提醒請回 Telegram，任務編號 #'+t.id,p,'sub')
+ node('p','截止　'+pretty(t.due),p)
+ node('p',t.alarm?'提醒　'+t.alarm:({sent:'已提醒',unknown:'送達狀態未明，請查閱 Telegram',sending:'發送中',done:'已完成'})[t.state],p)
+ originals(t,p)
+ if(!['done','sending'].includes(t.state)){
+   button('修改日期與時間',p,()=>editDate(t),'on')
+   button('標記完成',p,()=>finish(t),'primary')
  }
 }
 const message=$('message'),answer=$('answer'),exchange=$('exchange')
-$('dismiss').append(icon('close'))
-$('dismiss').onclick=()=>{exchange.hidden=true;message.focus()}
+let feedbackTimer,recognition,reviewIds=[],choices=new Map(),selected=new Set(),reviewNote=''
+function feedback(text,timeout=4800){
+ clearTimeout(feedbackTimer)
+ const p=$('feedback')
+ p.hidden=!text;p.textContent=text
+ if(timeout)feedbackTimer=setTimeout(()=>p.hidden=true,timeout)
+}
+function panel(open,large=false){
+ exchange.hidden=!open
+ exchange.classList.toggle('large',large)
+ $('expand').textContent=large?'縮小':'展開'
+ $('resume').hidden=open||!answer.textContent
+}
+$('resume').append(icon('chat'))
+$('resume').onclick=()=>panel(true,reviewIds.length>0)
+$('dismiss').append(icon('down'))
+$('dismiss').onclick=()=>panel(false)
+$('expand').onclick=()=>panel(true,!exchange.classList.contains('large'))
+function review(ids,note='',fromChat=false){
+ reviewIds=ids
+ reviewNote=note;choices.clear();selected.clear()
+ if(!fromChat)$('sentText').replaceChildren()
+ $('sentText').hidden=!fromChat
+ for(const id of ids){
+   const t=find(id)
+   if(t?.options.length===1&&t.previews?.[0]!==''){choices.set(id,0);selected.add(id)}
+ }
+ panel(true,true)
+ drawReview()
+ $('thread').scrollTop=0
+}
+function drawReview(){
+ const drafts=reviewIds.map(find).filter(t=>t?.state==='draft')
+ reviewIds=drafts.map(t=>t.id)
+ answer.replaceChildren()
+ if(!drafts.length){
+   answer.textContent=reviewNote||'草稿狀態已更新，請查看任務清單。'
+   return
+ }
+ const multi=drafts.length>1
+ node('div',(multi?'整理出 '+drafts.length+' 件任務，請勾選要建立的項目。':drafts[0].before?'改期待確認，原提醒仍有效。':'任務草稿 · 尚未排入提醒')+(reviewNote?' '+reviewNote:''),answer,'summaryLine')
+ const checks=[]
+ for(const t of drafts){
+   const card=node('section','',answer,'draftCard'),head=node('header','',card)
+   const label=node(multi?'label':'div','',head,'draftName')
+   const valid=()=>choices.has(t.id)&&t.previews?.[choices.get(t.id)]!==''
+   if(!valid())selected.delete(t.id)
+   if(multi){
+     const check=node('input','',label)
+     check.type='checkbox';check.disabled=!valid();check.checked=valid()&&selected.has(t.id)
+     check.onchange=()=>{if(check.checked)selected.add(t.id);else selected.delete(t.id);update()}
+     checks.push({check,id:t.id})
+   }
+   node('span',t.title,label)
+   button('修改',head,()=>editDate(t),'on')
+   if(t.notes&&t.notes!=='無')node('small',t.notes,card)
+   const options=node('div','',card,'options')
+   if(t.before){
+     const prev=node('div','',options,'choice previous')
+     node('small','目前期限 · '+(t.previousSource||'原公告'),prev)
+     node('strong',pretty(t.before),prev)
+   }
+   t.options.forEach((date,i)=>{
+     const chosen=choices.get(t.id)===i
+     const opt=button('',options,()=>{
+       choices.set(t.id,i);selected.add(t.id)
+       const y=$('thread').scrollTop;drawReview();$('thread').scrollTop=y
+     },'choice'+(chosen?' chosen':''))
+     opt.setAttribute('aria-pressed',String(chosen))
+     opt.disabled=t.previews?.[i]===''
+     node('small',(chosen?'✓ ':'')+(t.before?'新期限 · ':'')+(t.optionSources?.[i]||t.source),opt)
+     node('strong',pretty(date),opt)
+     node('small',opt.disabled?'提醒已過或無效，請修改':'提醒 '+(t.previews?.[i]||t.timing||'依排程'),opt)
+   })
+   if(!t.options.length)node('span','請補上日期。'+(t.partialTime?'已知時間 '+t.partialTime:''),options,'hot')
+   else if(!valid())node('small',t.options.length>1?'請選擇一個截止日期。':'請修改期限。',card)
+   originals(t,card)
+   const actions=node('div','',card,'reviewActions')
+   button(t.before?'保留原期限':'取消草稿',actions,()=>applyBatch([t.id],true),'quiet')
+   if(!multi)button(t.before?'確認改期':'確認新增',actions,()=>applyBatch([t.id]),'primary').disabled=!valid()
+ }
+ let confirm,all
+ function update(){
+   const enabled=checks.filter(x=>!x.check.disabled)
+   const count=enabled.filter(x=>x.check.checked).length
+   all.textContent=count&&count===enabled.length?'清除勾選':'全選'
+   confirm.disabled=!count;confirm.textContent='確認選取的 '+count+' 件'
+ }
+ if(multi){
+   const bar=node('div','',answer,'reviewActions batchBar')
+   all=button('全選',bar,()=>{
+     const value=checks.some(x=>!x.check.disabled&&!x.check.checked)
+     for(const {id,check} of checks)if(!check.disabled){
+       check.checked=value
+       if(value)selected.add(id);else selected.delete(id)
+     }
+     update()
+   },'quiet')
+   button('捨棄全部',bar,()=>{
+     const p=modal('取消這 '+drafts.length+' 件草稿？')
+     node('p','已排定的提醒不會變動。',p)
+     button('返回',p,()=>dialog.close())
+     button('確認取消',p,()=>applyBatch(reviewIds,true),'primary')
+   })
+   confirm=button('',bar,()=>applyBatch(checks.filter(x=>x.check.checked&&!x.check.disabled).map(x=>x.id)),'primary')
+   update()
+ }
+}
+function editDate(t){
+ const p=modal('修改日期與時間')
+ node('strong',t.title,p)
+ const current=t.options[choices.get(t.id)??(t.options.length===1?0:-1)]||t.due||t.partialDate||''
+ const fields=node('div','',p,'dateForm')
+ const date=node('input','',node('label','截止日期',fields))
+ date.type='date';date.min=data.today.replaceAll('/','-');date.value=current.slice(0,10).replaceAll('/','-')
+ const time=node('input','',node('label','截止時間（選填）',fields))
+ time.type='time';time.value=current[10]===' '?current.slice(11):t.partialTime||''
+ node('p','使用台北時間。修改會取代這項任務的待確認草稿，確認前保留原排程。提醒恢復預設，留空時間則顯示時刻未定。',p,'sub')
+ button('取消',p,()=>dialog.close())
+ button('預覽修改',p,async()=>{
+   if(!date.value||!date.reportValidity()||!time.reportValidity()){$('notice').textContent='請選擇有效日期與時間。';return}
+   const result=await mutate({edit:{id:t.id,date:date.value,time:time.value}})
+   if(!result)return
+   const ids=reviewIds.includes(t.id)?reviewIds.map(id=>id===t.id?result.id:id):[result.id]
+   const keep=new Set(selected),prior=new Map(choices)
+   review(ids,result.notified?'':'Telegram 同步通知失敗。',reviewIds.includes(t.id)&&!$('sentText').hidden)
+   for(const id of ids)if(id!==result.id){
+     if(!keep.has(id))selected.delete(id)
+     if(prior.has(id))choices.set(id,prior.get(id))
+     if(keep.has(id))selected.add(id)
+   }
+   drawReview()
+ },'primary')
+}
 function resizeMessage(){
  message.style.height='auto'
  message.style.height=message.scrollHeight+'px'
- $('send').disabled=busy||!message.value.trim()
+ $('send').disabled=busy||!!recognition||!message.value.trim()
+ $('mic').disabled=busy
 }
 function displayMessage(text){
  const sent=$('sentText'),lines=text.split(/\r?\n/)
@@ -367,47 +598,212 @@ message.onkeydown=e=>{
 $('composer').onsubmit=async e=>{
  e.preventDefault()
  const text=message.value.trim()
- if(!text||busy)return
- exchange.hidden=false
+ if(!text||busy||recognition)return
+ feedback('')
+ reviewIds=[];reviewNote=''
+ $('sentText').hidden=false
  displayMessage(text)
- if(demo){answer.textContent='示例僅供瀏覽，請在個人網址傳送任務。';revealReply();return}
- const known=new Set(data?.items.map(t=>t.id))
- busy=true;message.value='';message.readOnly=true;resizeMessage()
  answer.textContent='正在整理任務…'
- revealReply()
+ panel(true);revealReply()
+ if(demo){answer.textContent='示例僅供瀏覽，請在個人網址傳送任務。';return}
+ busy=true;message.value='';message.readOnly=true;resizeMessage()
  try{
-   await api({text})
-   await load()
-   const drafts=data?.items.filter(t=>t.state==='draft'&&!known.has(t.id))||[]
-   answer.textContent=drafts.length?'整理出 '+drafts.length+' 件任務，請點選確認日期。':'訊息已送出，請查看 Telegram 的回覆。'
-   for(const t of drafts){
-     const b=button(t.title+' · '+(t.options.join(' 或 ')||'待補時間'),answer,()=>{
-       const current=find(t.id)
-       if(current)show(current)
-       else b.remove()
-     })
-     b.type='button';b.append(icon('arrow'))
-   }
+   const result=await api({text})
+   const synced=await load()
+   if(!synced)answer.textContent='已送出，尚未取得最新草稿。請查看 Telegram。'
+   else if(result.ids.length)review(result.ids,result.warnings.join(' '),true)
+   else {answer.textContent=result.warnings.join(' ')||'沒有新增任務。';message.value=text}
  }catch{
    message.value=text
    answer.textContent='未收到傳送結果，請先查看 Telegram，再決定是否重送。'
  }finally{
    busy=false;message.readOnly=false;resizeMessage()
-   revealReply()
+   if(!reviewIds.length)revealReply()
  }
 }
 async function api(body,url='/api'){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error()
- return r.json()
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'無法確認操作結果，請重新同步後再試。')
+ return result
 }
-async function post(body){
- if(demo){$('notice').textContent='示例僅供瀏覽。要寫入任務，請用 npm start 開啟個人網址。';return}
+async function mutate(body){
+ const report=text=>{if(dialog.open)$('notice').textContent=text;else feedback(text)}
+ if(demo){report('示例僅供瀏覽，請使用本機個人網址。');return}
+ if(busy||recognition){report('請先完成目前的操作。');return}
+ busy=true;resizeMessage()
+ report('處理中…')
+ try{
+   const result=await api(body)
+   if(dialog.open)dialog.close()
+   feedback('')
+   if(!await load()){feedback('已送出，請重新同步確認任務狀態。');return}
+   return result
+ }catch(e){
+   report(e.message)
+   await load()
+   if(reviewIds.length)drawReview()
+ }finally{busy=false;resizeMessage()}
+}
+async function finish(t){
+ const result=await mutate({action:'done:'+t.id})
+ if(!result)return
+ feedback(find(t.id)?.state==='done'?'✓ 已完成 · '+t.title:'任務已變更，請查看最新狀態。')
+ if(reviewIds.length)drawReview()
+}
+async function applyBatch(ids,cancel=false){
+ const batch=ids.map(id=>({id,choice:cancel?'cancel':choices.get(id)}))
+ const result=await mutate({batch})
+ if(!result)return
+ const t=ids.length===1?find(ids[0]):undefined
+ const msg=(cancel?'已取消 '+ids.length+' 件草稿，原排程不變':t?'✓ 已排定提醒 · '+t.alarm:'✓ 已確認 '+ids.length+' 件任務')+(result.notified?'':'（Telegram 同步通知失敗）')
+ feedback(msg)
+ reviewNote=msg
+ drawReview()
+ if(!reviewIds.length)panel(false)
+}
+const mic=$('mic')
+mic.append(icon('mic'))
+function recordForAPI(voice){
+ const p=modal('錄音轉文字')
+ node('p','錄音暫存於此分頁，最長 60 秒。停止後可選擇上傳或捨棄，關閉視窗會捨棄錄音。',p,'sub')
+ node('p','只有按「同意上傳並轉錄」才會將音訊透過本機服務送往 '+voice.origin+'（'+voice.model+'）。可能產生 API 費用，保存方式依該服務的隱私政策。',p,'callout')
+ const start=button('開始錄音',p,async()=>{
+   start.disabled=true
+   let stream,recorder,timer
+   const chunks=[]
+   const release=()=>{
+     clearTimeout(timer)
+     stream?.getTracks().forEach(track=>track.stop())
+   }
+   dialog.addEventListener('close',()=>{
+     release()
+     chunks.length=0
+     if(!dialog.open)p.replaceChildren()
+   },{once:true})
+   try{
+     stream=await navigator.mediaDevices.getUserMedia({audio:true})
+     if(!dialog.open||!start.isConnected){release();return}
+     const mimeType=['audio/webm','audio/mp4','audio/ogg'].find(type=>MediaRecorder.isTypeSupported(type))
+     if(!mimeType)throw Error()
+     recorder=new MediaRecorder(stream,{mimeType})
+     const begin=Date.now()
+     const stop=()=>{if(recorder.state==='recording')recorder.stop()}
+     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+     recorder.onerror=()=>{release();start.remove();$('notice').textContent='錄音失敗，請關閉後重試。'}
+     recorder.onstop=()=>{
+       release()
+       if(!dialog.open||!start.isConnected)return
+       const seconds=Math.min(60,Math.max(1,Math.ceil((Date.now()-begin)/1000)))
+       const audio=new Blob(chunks,{type:mimeType})
+       start.remove()
+       if(!audio.size||audio.size>5*1024*1024){$('notice').textContent='錄音為空或超過 5 MB，請重新錄音。';return}
+       node('p','錄音長度約 '+seconds+' 秒。',p)
+       const discard=button('捨棄',p,()=>dialog.close())
+       const upload=button('同意上傳並轉錄',p,async()=>{
+         upload.disabled=discard.disabled=busy=true
+         message.readOnly=true;resizeMessage()
+         $('notice').textContent='已上傳，轉錄中…'
+         try{
+           const r=await fetch('/transcribe',{method:'POST',headers:{Authorization:'Bearer '+key,'X-Audio-Seconds':String(seconds)},body:audio})
+           if(!r.ok)throw Error()
+           const {text}=await r.json()
+           if(!text)throw Error()
+           const combined=message.value+(message.value?' ':'')+text
+           message.value=combined.slice(0,message.maxLength)
+           if(upload.isConnected&&dialog.open)dialog.close()
+           feedback(combined.length>message.maxLength?'已達 4000 字上限，請核對內容。':'轉錄完成，請核對後傳送。')
+         }catch{
+           const error='無法轉錄，請檢查服務設定或錄音。未自動重試。'
+           if(dialog.open&&upload.isConnected){$('notice').textContent=error;discard.disabled=false}
+           else feedback(error)
+         }finally{busy=false;message.readOnly=false;resizeMessage()}
+       },'primary')
+     }
+     recorder.start()
+     timer=setTimeout(stop,60000)
+     start.disabled=false;start.textContent='停止錄音';start.onclick=stop
+   }catch{release();start.disabled=false;$('notice').textContent='無法錄音，請檢查麥克風權限及瀏覽器支援。'}
+ },'primary')
+}
+mic.onclick=async()=>{
+ if(recognition){recognition.stop();return}
  if(busy)return
- busy=true;$('notice').textContent='處理中…'
- try{await api(body);$('detail').close();await load();exchange.hidden=true;change(0)}
- catch{$('notice').textContent='請先到 Telegram 查看結果，確認連線後再試。'}
- finally{busy=false;resizeMessage()}
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+ const p=modal('語音輸入')
+ node('p','辨識結果只填入輸入框，可先修改。按傳送後，文字及近期任務資料會交給 OpenAI 整理，結果同步到 Telegram。',p,'sub')
+ if(data?.voice&&window.MediaRecorder&&navigator.mediaDevices?.getUserMedia){
+   const voice=data.voice
+   button('其他方式 · API 錄音轉錄（付費）',p,()=>recordForAPI(voice),'on')
+ }
+ if(!Speech){
+   node('p','這個瀏覽器不支援語音辨識。可使用支援語音辨識的 Chrome、系統聽寫或 Telegram 語音。',p)
+   return
+ }
+ const local=node('div','',p)
+ node('p','正在檢查本機中文語音包…',local)
+ node('p','線上辨識的隱私權說明\n瀏覽器可能將錄音傳給其語音服務商。處理與保存方式依服務商政策，請勿口述敏感資料。拾訊不保存錄音，不會使用你的 OpenAI 語音額度。',p,'callout')
+ button('同意並使用線上辨識一次',p,()=>startSpeech(Speech,'zh-TW',false))
+ try{
+   if(!Speech.available||!('processLocally' in Speech.prototype))throw Error()
+   const langs=['zh-TW','zh-CN']
+   const states=await Promise.all(langs.map(lang=>Speech.available({langs:[lang],processLocally:true}).catch(()=>'unavailable')))
+   if(!local.isConnected||!dialog.open)return
+   const lang=langs[states.indexOf('available')]||langs[states.indexOf('downloadable')]
+   if(!lang)throw Error()
+   const opts={langs:[lang],processLocally:true}
+   local.replaceChildren()
+   node('small','本機辨識 · '+lang+'　音訊留在這台裝置。',local)
+   if(states[langs.indexOf(lang)]==='available'){
+     button('開始本機辨識',local,()=>startSpeech(Speech,lang,true),'primary')
+   }else{
+     const b=button('下載本機語音包',local,async()=>{
+       b.disabled=true;b.textContent='下載中…'
+       try{
+         if(!await Speech.install(opts))throw Error()
+         b.textContent='開始本機辨識';b.onclick=()=>startSpeech(Speech,lang,true)
+       }catch{b.textContent='重試下載';$('notice').textContent='下載失敗，請檢查瀏覽器語音設定。'}
+       finally{b.disabled=false}
+     },'primary')
+   }
+ }catch{local.textContent='目前無法使用本機中文辨識。也可改用系統聽寫。'}
+}
+function startSpeech(Speech,lang,local){
+ if(recognition||busy)return
+ const before=message.value
+ const session=new Speech()
+ session.lang=lang;session.interimResults=true;session.continuous=false
+ if(local)session.processLocally=true
+ let failure='',transcript='',timer
+ function end(){
+   if(recognition!==session)return
+   clearTimeout(timer)
+   recognition=null;message.readOnly=false
+   mic.replaceChildren(icon('mic'));mic.classList.remove('recording')
+   mic.title='語音輸入';mic.setAttribute('aria-label',mic.title)
+   const value=before+(before&&transcript?' ':'')+transcript
+   message.value=value.slice(0,message.maxLength)
+   resizeMessage()
+   feedback(failure||(value.length>message.maxLength?'已達 4000 字上限，請核對文字。':transcript?'辨識完成，請核對後傳送。':'沒聽到語音，請再試一次。'))
+ }
+ session.onresult=e=>{
+   if(recognition!==session)return
+   transcript=Array.from(e.results,r=>r[0].transcript).join('').trim()
+   message.value=(before+(before?' ':'')+transcript).slice(0,message.maxLength)
+   resizeMessage()
+ }
+ session.onerror=e=>{
+   failure=({'not-allowed':'未取得麥克風權限。','audio-capture':'找不到可用的麥克風。','no-speech':'沒聽到語音，請再試一次。',network:'語音服務連線失敗。','language-not-supported':'這個語音服務不支援選定語言。'})[e.error]||'語音辨識無法啟動，請檢查瀏覽器設定。'
+   end()
+ }
+ session.onend=end
+ dialog.close()
+ recognition=session;message.readOnly=true;resizeMessage()
+ mic.replaceChildren(icon('stop'));mic.classList.add('recording')
+ mic.title='停止辨識';mic.setAttribute('aria-label',mic.title)
+ feedback((local?'本機':'線上')+'辨識中，說完可按停止。',0)
+ timer=setTimeout(()=>session.stop(),60000)
+ try{session.start()}catch{failure='無法啟動語音辨識。';end()}
 }
 $('generate').onclick=async()=>{
  if(generating)return
@@ -429,14 +825,17 @@ async function load(){
    if(rev!==revision)return
    data=fresh
    $('status').className='';$('status').textContent=demo?'示例 · 僅供瀏覽':'已同步 '+data.updated
-   const signature=JSON.stringify([data.today,data.items,data.events,data.local])
+   const signature=JSON.stringify([data.today,data.items,data.events,data.local,data.reviews])
+   if(!busy&&signature===lastSignature&&insight)return true
+   if(!busy&&signature!==lastSignature&&reviewIds.length)drawReview()
    if(signature!==lastSignature||insight?.mode==='local')insight=data.local
    lastSignature=signature
    if(demo){
      insight={mode:'demo',summary:'今天先完成資料分析簡報，晚上再和組員確認展示分工。助教通知人機互動報告延期三天，請核對新期限後再更新提醒。',focus:[{id:1,reason:'先核對圖表來源，再練習五分鐘口頭報告'},{id:2,reason:'整理設備清單，會前確認誰負責操作'},{id:3,reason:'有一則改期通知，先核對助教的原文'}]}
-     render();return
+     render();return true
    }
    render()
+   return true
  }catch{$('status').className='error';$('status').textContent='同步失敗，請重新開啟本機網址'}
 }
 load()

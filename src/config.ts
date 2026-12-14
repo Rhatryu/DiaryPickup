@@ -1,8 +1,8 @@
-import dotenv from "dotenv";
+import dotenv from 'dotenv';
 
-export const DEFAULT_TELEGRAM_API_ROOT = "https://api.telegram.org";
-export const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
-export const DEFAULT_HISTORY_FILE_PATH = "data/chat-history.json";
+export const DEFAULT_TELEGRAM_API_ROOT = 'https://api.telegram.org';
+export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
+export const DEFAULT_HISTORY_FILE_PATH = 'data/chat-history.json';
 
 export interface TelegramConfig {
   botToken: string;
@@ -28,12 +28,9 @@ export class ConfigError extends Error {
   readonly missingKeys: readonly string[];
   readonly invalidKeys: readonly string[];
 
-  constructor(
-    message: string,
-    options?: { missingKeys?: string[]; invalidKeys?: string[] },
-  ) {
+  constructor(message: string, options?: { missingKeys?: string[]; invalidKeys?: string[] }) {
     super(message);
-    this.name = "ConfigError";
+    this.name = 'ConfigError';
     this.missingKeys = options?.missingKeys ?? [];
     this.invalidKeys = options?.invalidKeys ?? [];
   }
@@ -44,6 +41,7 @@ let dotenvLoaded = false;
 /**
  * 載入工作目錄的 .env 檔案（只會載入一次，不覆寫已存在的環境變數）。
  */
+
 export function loadDotenvOnce(): void {
   if (!dotenvLoaded) {
     dotenv.config();
@@ -54,16 +52,17 @@ export function loadDotenvOnce(): void {
 /**
  * 將敏感金鑰或 Token 遮罩為可安全輸出於日誌的字串。
  */
+
 export function maskSecret(value: string | undefined | null): string {
   if (!value) {
-    return "(未設定)";
+    return '(未設定)';
   }
   const trimmed = value.trim();
   if (trimmed.length === 0) {
-    return "(未設定)";
+    return '(未設定)';
   }
   if (trimmed.length <= 8) {
-    return "***";
+    return '***';
   }
   return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
 }
@@ -71,6 +70,7 @@ export function maskSecret(value: string | undefined | null): string {
 /**
  * 將錯誤訊息中可能意外出現的敏感字串替換為 [REDACTED]。
  */
+
 export function sanitizeSecrets(
   text: string,
   secrets: ReadonlyArray<string | undefined | null>,
@@ -80,17 +80,14 @@ export function sanitizeSecrets(
     if (!secret) continue;
     const trimmed = secret.trim();
     if (trimmed.length < 4) continue;
-    sanitized = sanitized.split(trimmed).join("[REDACTED]");
+    sanitized = sanitized.split(trimmed).join('[REDACTED]');
   }
   return sanitized;
 }
 
-function getTrimmed(
-  env: NodeJS.ProcessEnv,
-  key: string,
-): string | undefined {
+function getTrimmed(env: NodeJS.ProcessEnv, key: string): string | undefined {
   const raw = env[key];
-  if (typeof raw !== "string") {
+  if (typeof raw !== 'string') {
     return undefined;
   }
   const trimmed = raw.trim();
@@ -102,18 +99,16 @@ function assertValidHttpUrl(key: string, value: string): string {
   try {
     parsed = new URL(value);
   } catch {
-    throw new ConfigError(
-      `環境變數 ${key} 不是有效的 URL（需以 http:// 或 https:// 開頭）。`,
-      { invalidKeys: [key] },
-    );
+    throw new ConfigError(`環境變數 ${key} 不是有效的 URL（需以 http:// 或 https:// 開頭）。`, {
+      invalidKeys: [key],
+    });
   }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new ConfigError(
-      `環境變數 ${key} 必須使用 http:// 或 https:// 協定。`,
-      { invalidKeys: [key] },
-    );
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new ConfigError(`環境變數 ${key} 必須使用 http:// 或 https:// 協定。`, {
+      invalidKeys: [key],
+    });
   }
-  return value.replace(/\/+$/, "");
+  return value.replace(/\/+$/, '');
 }
 
 function validateBotTokenFormat(token: string): boolean {
@@ -128,7 +123,7 @@ function validateChatIdFormat(chatId: string): boolean {
 
 export function getHistoryFilePath(env?: NodeJS.ProcessEnv): string {
   const source = env ?? (loadDotenvOnce(), process.env);
-  return getTrimmed(source, "HISTORY_FILE_PATH") ?? DEFAULT_HISTORY_FILE_PATH;
+  return getTrimmed(source, 'HISTORY_FILE_PATH') ?? DEFAULT_HISTORY_FILE_PATH;
 }
 
 export function loadTelegramConfig(env?: NodeJS.ProcessEnv): TelegramConfig {
@@ -137,39 +132,34 @@ export function loadTelegramConfig(env?: NodeJS.ProcessEnv): TelegramConfig {
   const invalidKeys: string[] = [];
   const messages: string[] = [];
 
-  const botToken = getTrimmed(source, "TELEGRAM_BOT_TOKEN");
+  const botToken = getTrimmed(source, 'TELEGRAM_BOT_TOKEN');
   if (!botToken) {
-    missingKeys.push("TELEGRAM_BOT_TOKEN");
+    missingKeys.push('TELEGRAM_BOT_TOKEN');
   } else if (!validateBotTokenFormat(botToken)) {
-    invalidKeys.push("TELEGRAM_BOT_TOKEN");
-    messages.push(
-      "TELEGRAM_BOT_TOKEN 格式不正確（應為 <bot_id>:<secret>，已隱藏實際值）。",
-    );
+    invalidKeys.push('TELEGRAM_BOT_TOKEN');
+    messages.push('TELEGRAM_BOT_TOKEN 格式不正確（應為 <bot_id>:<secret>，已隱藏實際值）。');
   }
 
-  const chatId = getTrimmed(source, "TELEGRAM_CHAT_ID");
+  const chatId = getTrimmed(source, 'TELEGRAM_CHAT_ID');
   if (!chatId) {
-    missingKeys.push("TELEGRAM_CHAT_ID");
+    missingKeys.push('TELEGRAM_CHAT_ID');
   } else if (!validateChatIdFormat(chatId)) {
-    invalidKeys.push("TELEGRAM_CHAT_ID");
-    messages.push(
-      "TELEGRAM_CHAT_ID 格式不正確（應為整數 ID 或 @username）。",
-    );
+    invalidKeys.push('TELEGRAM_CHAT_ID');
+    messages.push('TELEGRAM_CHAT_ID 格式不正確（應為整數 ID 或 @username）。');
   }
 
   if (missingKeys.length > 0) {
     messages.unshift(
-      `缺少必要的 Telegram 環境變數：${missingKeys.join(", ")}。請參考 .env.example 設定 .env。`,
+      `缺少必要的 Telegram 環境變數：${missingKeys.join(', ')}。請參考 .env.example 設定 .env。`,
     );
   }
 
   if (missingKeys.length > 0 || invalidKeys.length > 0) {
-    throw new ConfigError(messages.join(" "), { missingKeys, invalidKeys });
+    throw new ConfigError(messages.join(' '), { missingKeys, invalidKeys });
   }
 
-  const rawApiRoot =
-    getTrimmed(source, "TELEGRAM_API_ROOT") ?? DEFAULT_TELEGRAM_API_ROOT;
-  const apiRoot = assertValidHttpUrl("TELEGRAM_API_ROOT", rawApiRoot);
+  const rawApiRoot = getTrimmed(source, 'TELEGRAM_API_ROOT') ?? DEFAULT_TELEGRAM_API_ROOT;
+  const apiRoot = assertValidHttpUrl('TELEGRAM_API_ROOT', rawApiRoot);
   const historyFilePath = getHistoryFilePath(source);
 
   return {
@@ -182,27 +172,24 @@ export function loadTelegramConfig(env?: NodeJS.ProcessEnv): TelegramConfig {
 
 export function loadOpenAIConfig(env?: NodeJS.ProcessEnv): OpenAIConfig {
   const source = env ?? (loadDotenvOnce(), process.env);
-  const apiKey = getTrimmed(source, "OPENAI_API_KEY");
+  const apiKey = getTrimmed(source, 'OPENAI_API_KEY');
 
   if (!apiKey) {
     throw new ConfigError(
-      "缺少必要的 OpenAI 環境變數：OPENAI_API_KEY。請參考 .env.example 設定 .env。",
-      { missingKeys: ["OPENAI_API_KEY"] },
+      '缺少必要的 OpenAI 環境變數：OPENAI_API_KEY。請參考 .env.example 設定 .env。',
+      { missingKeys: ['OPENAI_API_KEY'] },
     );
   }
 
   if (/\s/.test(apiKey)) {
-    throw new ConfigError(
-      "OPENAI_API_KEY 格式不正確（不可包含空白字元，已隱藏實際值）。",
-      { invalidKeys: ["OPENAI_API_KEY"] },
-    );
+    throw new ConfigError('OPENAI_API_KEY 格式不正確（不可包含空白字元，已隱藏實際值）。', {
+      invalidKeys: ['OPENAI_API_KEY'],
+    });
   }
 
-  const model = getTrimmed(source, "OPENAI_MODEL") ?? DEFAULT_OPENAI_MODEL;
-  const rawBaseUrl = getTrimmed(source, "OPENAI_BASE_URL");
-  const baseURL = rawBaseUrl
-    ? assertValidHttpUrl("OPENAI_BASE_URL", rawBaseUrl)
-    : undefined;
+  const model = getTrimmed(source, 'OPENAI_MODEL') ?? DEFAULT_OPENAI_MODEL;
+  const rawBaseUrl = getTrimmed(source, 'OPENAI_BASE_URL');
+  const baseURL = rawBaseUrl ? assertValidHttpUrl('OPENAI_BASE_URL', rawBaseUrl) : undefined;
   const historyFilePath = getHistoryFilePath(source);
 
   return {
@@ -247,7 +234,7 @@ export function loadAppConfig(env?: NodeJS.ProcessEnv): AppConfig {
   }
 
   if (errors.length > 0 || !telegram || !openai) {
-    throw new ConfigError(errors.join(" "), { missingKeys, invalidKeys });
+    throw new ConfigError(errors.join(' '), { missingKeys, invalidKeys });
   }
 
   return {

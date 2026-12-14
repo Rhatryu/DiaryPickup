@@ -1,8 +1,8 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { DEFAULT_HISTORY_FILE_PATH } from "./config.js";
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { DEFAULT_HISTORY_FILE_PATH } from './config.js';
 
-export type MessageDirection = "incoming" | "outgoing";
+export type MessageDirection = 'incoming' | 'outgoing';
 
 export interface ChatHistoryEntry {
   timestamp: string;
@@ -27,26 +27,23 @@ export interface ReadHistoryOptions {
 }
 
 function isErrnoException(err: unknown): err is NodeJS.ErrnoException {
-  return typeof err === "object" && err !== null && "code" in err;
+  return typeof err === 'object' && err !== null && 'code' in err;
 }
 
 function isValidEntry(value: unknown): value is ChatHistoryEntry {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
   return (
-    typeof record.timestamp === "string" &&
-    (record.direction === "incoming" || record.direction === "outgoing") &&
-    typeof record.chatId === "string" &&
-    typeof record.messageId === "number" &&
-    typeof record.sender === "string" &&
-    typeof record.text === "string"
+    typeof record.timestamp === 'string' &&
+    (record.direction === 'incoming' || record.direction === 'outgoing') &&
+    typeof record.chatId === 'string' &&
+    typeof record.messageId === 'number' &&
+    typeof record.sender === 'string' &&
+    typeof record.text === 'string'
   );
 }
 
-function compareHistoryEntries(
-  a: ChatHistoryEntry,
-  b: ChatHistoryEntry,
-): number {
+function compareHistoryEntries(a: ChatHistoryEntry, b: ChatHistoryEntry): number {
   const timeA = Date.parse(a.timestamp);
   const timeB = Date.parse(b.timestamp);
   if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeA !== timeB) {
@@ -63,11 +60,9 @@ function entryKey(entry: ChatHistoryEntry): string {
   return `${entry.chatId}:${entry.direction}:${entry.messageId}`;
 }
 
-async function readRawHistoryFile(
-  filePath: string,
-): Promise<ChatHistoryEntry[]> {
+async function readRawHistoryFile(filePath: string): Promise<ChatHistoryEntry[]> {
   try {
-    const content = await readFile(filePath, "utf8");
+    const content = await readFile(filePath, 'utf8');
     const trimmed = content.trim();
     if (trimmed.length === 0) {
       return [];
@@ -82,7 +77,7 @@ async function readRawHistoryFile(
     }
     return validEntries;
   } catch (err) {
-    if (isErrnoException(err) && err.code === "ENOENT") {
+    if (isErrnoException(err) && err.code === 'ENOENT') {
       return [];
     }
     throw err;
@@ -99,7 +94,7 @@ async function writeHistoryFileAtomic(
   const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
 
   try {
-    await writeFile(tempPath, payload, "utf8");
+    await writeFile(tempPath, payload, 'utf8');
     await rename(tempPath, filePath);
   } catch (err) {
     await rm(tempPath, { force: true }).catch(() => undefined);
@@ -111,6 +106,7 @@ async function writeHistoryFileAtomic(
  * 將一筆或多筆對話紀錄附加至本地 JSON 檔案。
  * 會依 (chatId, direction, messageId) 去重、依時間排序，並可依 maxEntries 保留最新筆數。
  */
+
 export async function appendHistory(
   input: ChatHistoryEntry | ReadonlyArray<ChatHistoryEntry>,
   options: AppendHistoryOptions = {},
@@ -152,9 +148,8 @@ export async function appendHistory(
 /**
  * 讀取本地對話紀錄，支援依 chatId、direction 過濾，以及依 limit 取最新 N 筆（回傳仍維持時間升冪順序）。
  */
-export async function readHistory(
-  options: ReadHistoryOptions = {},
-): Promise<ChatHistoryEntry[]> {
+
+export async function readHistory(options: ReadHistoryOptions = {}): Promise<ChatHistoryEntry[]> {
   const filePath = options.filePath ?? DEFAULT_HISTORY_FILE_PATH;
   let entries = await readRawHistoryFile(filePath);
 
@@ -179,12 +174,11 @@ export async function readHistory(
 /**
  * 根據既有紀錄中的 updateId 計算下一次 getUpdates 可使用的 offset。
  */
-export function getNextUpdateOffset(
-  entries: ReadonlyArray<ChatHistoryEntry>,
-): number | undefined {
+
+export function getNextUpdateOffset(entries: ReadonlyArray<ChatHistoryEntry>): number | undefined {
   let maxUpdateId: number | undefined;
   for (const entry of entries) {
-    if (typeof entry.updateId === "number") {
+    if (typeof entry.updateId === 'number') {
       if (maxUpdateId === undefined || entry.updateId > maxUpdateId) {
         maxUpdateId = entry.updateId;
       }
@@ -196,17 +190,16 @@ export function getNextUpdateOffset(
 /**
  * 將對話紀錄格式化為易於在終端機閱讀的多行文字。
  */
-export function formatHistoryEntries(
-  entries: ReadonlyArray<ChatHistoryEntry>,
-): string {
+
+export function formatHistoryEntries(entries: ReadonlyArray<ChatHistoryEntry>): string {
   if (entries.length === 0) {
-    return "（目前尚無任何本地對話紀錄）";
+    return '（目前尚無任何本地對話紀錄）';
   }
 
   return entries
     .map((entry, index) => {
-      const arrow = entry.direction === "incoming" ? "IN " : "OUT";
+      const arrow = entry.direction === 'incoming' ? 'IN ' : 'OUT';
       return `${index + 1}. [${entry.timestamp}] [${arrow}] chat=${entry.chatId} msg=#${entry.messageId} ${entry.sender}: ${entry.text}`;
     })
-    .join("\n");
+    .join('\n');
 }

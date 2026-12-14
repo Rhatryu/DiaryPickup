@@ -13,15 +13,22 @@
     "smoke": "npm run build && node report/啟動驗證.mjs",
     "test": "node --import tsx --test \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "tsc",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"web/*.{html,css,js}\" package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"web/*.{html,css,js}\" package.json tsconfig.json .prettierrc.json"
   },
   "dependencies": {
+    "@tesseract.js-data/chi_tra": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "dotenv": "^16.4.7",
     "grammy": "^1.35.0",
-    "openai": "^4.89.0"
+    "openai": "^4.89.0",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
+    "prettier": "3.10.3",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }

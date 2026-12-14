@@ -1,18 +1,18 @@
-import OpenAI, { type ClientOptions } from "openai";
-import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { DEFAULT_OPENAI_MODEL } from "./config.js";
-import { readHistory, type ChatHistoryEntry } from "./history.js";
+import OpenAI, { type ClientOptions } from 'openai';
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { DEFAULT_OPENAI_MODEL } from './config.js';
+import { readHistory, type ChatHistoryEntry } from './history.js';
 
 export const DEFAULT_SYSTEM_PROMPT =
-  "你是一個協助進行 Telegram 與 OpenAI 串接測試的繁體中文助理。請根據近期對話脈絡，給出簡潔、清楚且有禮貌的回覆。";
+  '你是一個協助進行 Telegram 與 OpenAI 串接測試的繁體中文助理。請根據近期對話脈絡，給出簡潔、清楚且有禮貌的回覆。';
 
 export const DEFAULT_FALLBACK_USER_PROMPT =
-  "請用繁體中文回覆一則簡短的連線測試成功訊息，確認你已收到這次 OpenAI API 測試請求。";
+  '請用繁體中文回覆一則簡短的連線測試成功訊息，確認你已收到這次 OpenAI API 測試請求。';
 
 export interface CreateOpenAIClientOptions {
   apiKey: string;
   baseURL?: string;
-  fetch?: ClientOptions["fetch"];
+  fetch?: ClientOptions['fetch'];
 }
 
 export interface ChatCompletionClientLike {
@@ -71,9 +71,7 @@ export interface GenerateReplyResult {
   };
 }
 
-export function createOpenAIClient(
-  options: CreateOpenAIClientOptions,
-): OpenAI {
+export function createOpenAIClient(options: CreateOpenAIClientOptions): OpenAI {
   return new OpenAI({
     apiKey: options.apiKey,
     ...(options.baseURL ? { baseURL: options.baseURL } : {}),
@@ -84,6 +82,7 @@ export function createOpenAIClient(
 /**
  * 將本地 chat-history.json 紀錄轉為 OpenAI Chat Completions 所需的 messages 陣列。
  */
+
 export function buildChatMessagesFromHistory(
   history: ReadonlyArray<ChatHistoryEntry>,
   options: BuildChatMessagesOptions = {},
@@ -96,20 +95,20 @@ export function buildChatMessagesFromHistory(
 
   const messages: ChatCompletionMessageParam[] = [
     {
-      role: "system",
+      role: 'system',
       content: options.systemPrompt ?? DEFAULT_SYSTEM_PROMPT,
     },
   ];
 
   for (const entry of recentHistory) {
-    if (entry.direction === "incoming") {
+    if (entry.direction === 'incoming') {
       messages.push({
-        role: "user",
+        role: 'user',
         content: `[${entry.sender}] ${entry.text}`,
       });
     } else {
       messages.push({
-        role: "assistant",
+        role: 'assistant',
         content: entry.text,
       });
     }
@@ -118,18 +117,18 @@ export function buildChatMessagesFromHistory(
   const trimmedPrompt = options.userPrompt?.trim();
   if (trimmedPrompt) {
     messages.push({
-      role: "user",
+      role: 'user',
       content: trimmedPrompt,
     });
   } else if (recentHistory.length === 0) {
     messages.push({
-      role: "user",
+      role: 'user',
       content: DEFAULT_FALLBACK_USER_PROMPT,
     });
-  } else if (recentHistory[recentHistory.length - 1]?.direction === "outgoing") {
+  } else if (recentHistory[recentHistory.length - 1]?.direction === 'outgoing') {
     messages.push({
-      role: "user",
-      content: "請根據以上最近對話脈絡，產生一則簡短的繁體中文後續回覆。",
+      role: 'user',
+      content: '請根據以上最近對話脈絡，產生一則簡短的繁體中文後續回覆。',
     });
   }
 
@@ -139,6 +138,7 @@ export function buildChatMessagesFromHistory(
 /**
  * 讀取近期對話紀錄，呼叫外部 OpenAI API 生成回覆文字。
  */
+
 export async function generateReplyFromHistory(
   options: GenerateReplyOptions,
 ): Promise<GenerateReplyResult> {
@@ -146,9 +146,7 @@ export async function generateReplyFromHistory(
     options.client ??
     (() => {
       if (!options.apiKey) {
-        throw new Error(
-          "缺少 OpenAI client 或 apiKey，無法呼叫 OpenAI API。",
-        );
+        throw new Error('缺少 OpenAI client 或 apiKey，無法呼叫 OpenAI API。');
       }
       return createOpenAIClient({
         apiKey: options.apiKey,
@@ -181,14 +179,12 @@ export async function generateReplyFromHistory(
   const response = await client.chat.completions.create({
     model: requestedModel,
     messages: messagesSent,
-    ...(options.temperature !== undefined
-      ? { temperature: options.temperature }
-      : {}),
+    ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
   });
 
   const replyText = response.choices[0]?.message?.content?.trim();
   if (!replyText) {
-    throw new Error("OpenAI API 回傳空的回覆內容，無法發送至 Telegram。");
+    throw new Error('OpenAI API 回傳空的回覆內容，無法發送至 Telegram。');
   }
 
   return {

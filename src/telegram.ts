@@ -1,12 +1,9 @@
-import { Bot, type ApiClientOptions, type BotConfig, type Context } from "grammy";
-import type { Message, Update } from "grammy/types";
-import {
-  appendHistory,
-  type ChatHistoryEntry,
-} from "./history.js";
+import { Bot, type ApiClientOptions, type BotConfig, type Context } from 'grammy';
+import type { Message, Update } from 'grammy/types';
+import { appendHistory, type ChatHistoryEntry } from './history.js';
 
-export type TelegramBotMe = Awaited<ReturnType<Bot["api"]["getMe"]>>;
-type GrammyAbortSignal = Parameters<Bot["api"]["getMe"]>[0];
+export type TelegramBotMe = Awaited<ReturnType<Bot['api']['getMe']>>;
+type GrammyAbortSignal = Parameters<Bot['api']['getMe']>[0];
 
 function toGrammySignal(signal?: AbortSignal): GrammyAbortSignal {
   return signal as unknown as GrammyAbortSignal;
@@ -15,7 +12,7 @@ function toGrammySignal(signal?: AbortSignal): GrammyAbortSignal {
 export interface CreateTelegramBotOptions {
   apiRoot?: string;
   client?: ApiClientOptions;
-  botInfo?: BotConfig<Context>["botInfo"];
+  botInfo?: BotConfig<Context>['botInfo'];
 }
 
 export interface VerifiedBotInfo {
@@ -79,17 +76,15 @@ export interface WaitForNextTextMessageResult {
 /**
  * 建立 grammy Bot 實例，參考 openclaw/openclaw extensions/telegram 支援自訂 apiRoot 與 client options。
  */
-export function createTelegramBot(
-  token: string,
-  options: CreateTelegramBotOptions = {},
-): Bot {
+
+export function createTelegramBot(token: string, options: CreateTelegramBotOptions = {}): Bot {
   const clientOptions: ApiClientOptions = {
     sensitiveLogs: false,
     ...options.client,
   };
 
   if (options.apiRoot) {
-    clientOptions.apiRoot = options.apiRoot.replace(/\/+$/, "");
+    clientOptions.apiRoot = options.apiRoot.replace(/\/+$/, '');
   }
 
   return new Bot(token, {
@@ -101,6 +96,7 @@ export function createTelegramBot(
 /**
  * 透過 getMe() 驗證 Bot Token 與 Telegram Bot API 連線是否正常。
  */
+
 export async function verifyTelegramConnection(
   bot: Bot,
   signal?: AbortSignal,
@@ -118,33 +114,31 @@ export async function verifyTelegramConnection(
 function formatSenderName(message: Message): string {
   const from = message.from;
   if (!from) {
-    return "unknown";
+    return 'unknown';
   }
   if (from.username) {
     return `@${from.username}`;
   }
   const fullName = [from.first_name, from.last_name]
     .filter((part): part is string => Boolean(part))
-    .join(" ");
+    .join(' ');
   return fullName || `user:${from.id}`;
 }
 
-function toIncomingHistoryEntry(
-  update: Update,
-): ChatHistoryEntry | null {
+function toIncomingHistoryEntry(update: Update): ChatHistoryEntry | null {
   const message = update.message;
-  if (!message || typeof message.text !== "string") {
+  if (!message || typeof message.text !== 'string') {
     return null;
   }
 
   const timestamp =
-    typeof message.date === "number"
+    typeof message.date === 'number'
       ? new Date(message.date * 1000).toISOString()
       : new Date().toISOString();
 
   return {
     timestamp,
-    direction: "incoming",
+    direction: 'incoming',
     chatId: String(message.chat.id),
     messageId: message.message_id,
     sender: formatSenderName(message),
@@ -167,7 +161,7 @@ function createTimedAbortSignal(
     if (parentSignal.aborted) {
       controller.abort(parentSignal.reason);
     } else {
-      parentSignal.addEventListener("abort", onParentAbort, { once: true });
+      parentSignal.addEventListener('abort', onParentAbort, { once: true });
     }
   }
 
@@ -183,7 +177,7 @@ function createTimedAbortSignal(
     cleanup: () => {
       clearTimeout(timer);
       if (parentSignal) {
-        parentSignal.removeEventListener("abort", onParentAbort);
+        parentSignal.removeEventListener('abort', onParentAbort);
       }
     },
   };
@@ -192,33 +186,27 @@ function createTimedAbortSignal(
 /**
  * 發送文字訊息至指定 Telegram chatId，回傳 message_id，並預設寫入本地對話紀錄。
  */
+
 export async function sendTelegramMessage(
   bot: Bot,
   chatId: string | number,
   text: string,
   options: SendTelegramMessageOptions = {},
 ): Promise<SentTelegramMessageResult> {
-  const sent = await bot.api.sendMessage(
-    chatId,
-    text,
-    undefined,
-    toGrammySignal(options.signal),
-  );
+  const sent = await bot.api.sendMessage(chatId, text, undefined, toGrammySignal(options.signal));
   const timestamp =
-    typeof sent.date === "number"
+    typeof sent.date === 'number'
       ? new Date(sent.date * 1000).toISOString()
       : new Date().toISOString();
 
   const resolvedChatId = String(sent.chat.id);
   const sender =
     options.sender ??
-    (sent.from?.username
-      ? `@${sent.from.username}`
-      : sent.from?.first_name ?? "bot");
+    (sent.from?.username ? `@${sent.from.username}` : (sent.from?.first_name ?? 'bot'));
 
   const entry: ChatHistoryEntry = {
     timestamp,
-    direction: "outgoing",
+    direction: 'outgoing',
     chatId: resolvedChatId,
     messageId: sent.message_id,
     sender,
@@ -243,6 +231,7 @@ export async function sendTelegramMessage(
  * 執行單次 getUpdates 拉取（可設 timeoutSec=0 立即回傳，或 >0 執行單次 Long Polling）。
  * 若收到的更新包含文字訊息，預設會寫入本地對話紀錄。
  */
+
 export async function fetchRecentUpdatesOnce(
   bot: Bot,
   options: FetchRecentUpdatesOptions = {},
@@ -258,13 +247,12 @@ export async function fetchRecentUpdatesOnce(
         ...(options.offset !== undefined ? { offset: options.offset } : {}),
         limit,
         timeout: timeoutSec,
-        allowed_updates: ["message"],
+        allowed_updates: ['message'],
       },
       toGrammySignal(signal),
     );
 
-    const targetChatId =
-      options.chatId !== undefined ? String(options.chatId) : undefined;
+    const targetChatId = options.chatId !== undefined ? String(options.chatId) : undefined;
 
     const entries: ChatHistoryEntry[] = [];
     let maxUpdateId: number | undefined;
@@ -293,7 +281,7 @@ export async function fetchRecentUpdatesOnce(
           offset: nextOffset,
           limit: 1,
           timeout: 0,
-          allowed_updates: ["message"],
+          allowed_updates: ['message'],
         },
         toGrammySignal(signal),
       );
@@ -312,14 +300,14 @@ export async function fetchRecentUpdatesOnce(
 /**
  * 透過受控的 Long Polling 等待下一則符合條件的新文字訊息，收到或超時即乾淨結束，不殘留連線或計時器。
  */
+
 export async function waitForNextTextMessage(
   bot: Bot,
   options: WaitForNextTextMessageOptions = {},
 ): Promise<WaitForNextTextMessageResult> {
   const timeoutMs = Math.max(100, options.timeoutMs ?? 20_000);
   const maxPollSec = Math.max(1, Math.floor(options.pollTimeoutSec ?? 5));
-  const targetChatId =
-    options.chatId !== undefined ? String(options.chatId) : undefined;
+  const targetChatId = options.chatId !== undefined ? String(options.chatId) : undefined;
   const deadline = Date.now() + timeoutMs;
   let currentOffset = options.offset;
 
@@ -332,10 +320,7 @@ export async function waitForNextTextMessage(
         break;
       }
 
-      const pollSec = Math.min(
-        maxPollSec,
-        Math.max(0, Math.floor(remainingMs / 1000)),
-      );
+      const pollSec = Math.min(maxPollSec, Math.max(0, Math.floor(remainingMs / 1000)));
 
       let updates: Update[];
       try {
@@ -344,7 +329,7 @@ export async function waitForNextTextMessage(
             ...(currentOffset !== undefined ? { offset: currentOffset } : {}),
             limit: 20,
             timeout: pollSec,
-            allowed_updates: ["message"],
+            allowed_updates: ['message'],
           },
           toGrammySignal(signal),
         );
@@ -378,7 +363,7 @@ export async function waitForNextTextMessage(
         const msgUnixDate = update.message?.date;
         if (
           options.minUnixDate !== undefined &&
-          typeof msgUnixDate === "number" &&
+          typeof msgUnixDate === 'number' &&
           msgUnixDate < options.minUnixDate
         ) {
           continue;
@@ -404,7 +389,7 @@ export async function waitForNextTextMessage(
                 offset: currentOffset,
                 limit: 1,
                 timeout: 0,
-                allowed_updates: ["message"],
+                allowed_updates: ['message'],
               },
               toGrammySignal(signal),
             )

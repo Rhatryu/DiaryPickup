@@ -6,7 +6,7 @@ export const DEFAULT_HISTORY_FILE_PATH = 'data/chat-history.json';
 
 export interface TelegramConfig {
   botToken: string;
-  chatId: string;
+  chatId?: string;
   apiRoot: string;
   historyFilePath: string;
 }
@@ -116,11 +116,6 @@ function validateBotTokenFormat(token: string): boolean {
   return /^\d+:[A-Za-z0-9_-]+$/.test(token);
 }
 
-function validateChatIdFormat(chatId: string): boolean {
-  // 支援數字 ID（個人正整數或群組負整數）或 @channelusername
-  return /^-?\d+$/.test(chatId) || /^@[A-Za-z0-9_]{5,}$/.test(chatId);
-}
-
 export function getHistoryFilePath(env?: NodeJS.ProcessEnv): string {
   const source = env ?? (loadDotenvOnce(), process.env);
   return getTrimmed(source, 'HISTORY_FILE_PATH') ?? DEFAULT_HISTORY_FILE_PATH;
@@ -141,13 +136,6 @@ export function loadTelegramConfig(env?: NodeJS.ProcessEnv): TelegramConfig {
   }
 
   const chatId = getTrimmed(source, 'TELEGRAM_CHAT_ID');
-  if (!chatId) {
-    missingKeys.push('TELEGRAM_CHAT_ID');
-  } else if (!validateChatIdFormat(chatId)) {
-    invalidKeys.push('TELEGRAM_CHAT_ID');
-    messages.push('TELEGRAM_CHAT_ID 格式不正確（應為整數 ID 或 @username）。');
-  }
-
   if (missingKeys.length > 0) {
     messages.unshift(
       `缺少必要的 Telegram 環境變數：${missingKeys.join(', ')}。請參考 .env.example 設定 .env。`,
@@ -164,7 +152,7 @@ export function loadTelegramConfig(env?: NodeJS.ProcessEnv): TelegramConfig {
 
   return {
     botToken: botToken!,
-    chatId: chatId!,
+    chatId,
     apiRoot,
     historyFilePath,
   };

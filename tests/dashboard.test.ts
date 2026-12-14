@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot } from 'grammy';
-import { dashboard } from '../src/dashboard.js';
+import { createDashboard, dashboard } from '../src/dashboard.js';
 import { install } from '../src/pickup.js';
 import { createOpenAIClient } from '../src/openai.js';
 
@@ -310,4 +310,109 @@ test('網頁手動改期沿用提前一天，ICS 只包含生效版本，復原�
   await app.batch([{ id: restore.id, choice: 'cancel' }]);
   assert.equal(app.extra.active().length, 0);
   assert.equal(count, 1);
+});
+
+test('/web 個人連結隔離兩個帳號，換發及逾時後拒絕舊連結', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const web = createDashboard(db, '1');
+  t.after(() => {
+    web.close();
+    db.close();
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  const bot = new Bot('1:mock', {
+    botInfo: { id: 1, username: 'test', is_bot: true, first_name: 'test' } as never,
+  });
+  const messages: string[] = [];
+  bot.api.config.use(async (_, method, payload) => {
+    if (method === 'sendMessage') messages.push((payload as { text: string }).text);
+    return { ok: true, result: true } as never;
+  });
+  const options = {
+    client: createOpenAIClient({ apiKey: 'fake' }),
+    botToken: '1:mock',
+    apiRoot: 'http://127.0.0.1',
+  };
+  let issue: () => string | undefined;
+  const app = install(bot, db, '22', async () => null, 0, Date.now, bot, {
+    ...options,
+    webLink: () => issue(),
+  });
+  issue = web.add('22', app);
+  const second = new Bot('1:mock');
+  const other = web.add(
+    '33',
+    install(second, db, '33', async () => null, 0, Date.now, second, options),
+  );
+  await bot.handleUpdate({
+    update_id: 1,
+    message: {
+      message_id: 1,
+      chat: { id: 22, type: 'private' },
+      from: { id: 22, is_bot: false },
+      text: '/web',
+    },
+  } as never);
+  const first = new URL(messages[0]!.split('\n').at(-1)!);
+  const next = new URL(other()!);
+  function api(url: URL, body?: object) {
+    return fetch(url.origin + '/api', {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + url.hash.slice(1) },
+      body: JSON.stringify(body),
+    });
+  }
+  assert.equal((await api(first, { daily: '08:00' })).status, 200);
+  assert.equal((await api(next, { daily: '09:00' })).status, 200);
+  assert.equal(db.prepare("SELECT clock FROM daily WHERE chat='22'").get()?.clock, '08:00');
+  assert.equal(db.prepare("SELECT clock FROM daily WHERE chat='33'").get()?.clock, '09:00');
+  issue();
+  assert.equal((await api(first)).status, 403);
+  assert.equal((await api(next)).status, 200);
+  const later = Date.now() + 3600001;
+  t.mock.method(Date, 'now', () => later);
+  assert.equal((await api(next)).status, 403);
+});
+
+test('/web 公開模式提供個人 HTTPS 按鈕', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const web = createDashboard(db, '1', undefined, undefined, 'https://pickup.example.com');
+  t.after(() => {
+    web.close();
+    db.close();
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  const bot = new Bot('1:mock', {
+    botInfo: { id: 1, username: 'test', is_bot: true, first_name: 'test' } as never,
+  });
+  const messages: unknown[] = [];
+  bot.api.config.use(async (_, method, payload) => {
+    if (method === 'sendMessage') messages.push(payload);
+    return { ok: true, result: true } as never;
+  });
+  let link: () => string | undefined;
+  const app = install(bot, db, '22', async () => null, 0, Date.now, bot, {
+    client: createOpenAIClient({ apiKey: 'fake' }),
+    botToken: '1:mock',
+    apiRoot: 'http://127.0.0.1',
+    webLink: () => link(),
+  });
+  link = web.add('22', app);
+  await bot.handleUpdate({
+    update_id: 1,
+    message: {
+      message_id: 1,
+      chat: { id: 22, type: 'private' },
+      from: { id: 22, is_bot: false },
+      text: '/web',
+    },
+  } as never);
+  const msg = messages[0] as {
+    protect_content: boolean;
+    reply_markup: { inline_keyboard: { url: string }[][] };
+  };
+  assert.equal(msg.protect_content, true);
+  const url = new URL(msg.reply_markup.inline_keyboard[0]![0]!.url);
+  assert.equal(url.origin, 'https://pickup.example.com');
+  assert.match(url.hash, /^#[a-f0-9]{48}$/);
 });

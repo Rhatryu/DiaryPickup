@@ -1,23 +1,15 @@
 import { writer } from './brief.js';
-import { dashboard } from './dashboard.js';
-import { existsSync, mkdirSync } from 'node:fs';
+import { createDashboard } from './dashboard.js';
+import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { loadAppConfig } from './config.js';
 import { createOpenAIClient } from './openai.js';
 import { createTelegramBot } from './telegram.js';
 import { extractTasks } from './extract.js';
 import { install } from './pickup.js';
-import { pairIfNeeded } from './pair.js';
+import { registerUsers } from './users.js';
 
 async function main() {
-  const fallback = ['../專案資料/telegram-openai-test/.env', '../telegram-openai-test/.env'].find(
-    (path) => existsSync(path),
-  );
-  if (!existsSync('.env') && !process.env.TELEGRAM_BOT_TOKEN && fallback) {
-    console.log('使用測試專案的本機設定，正式部署請建立 pickup/.env');
-    const dotenv = await import('dotenv');
-    dotenv.config({ path: fallback });
-  }
   const { telegram, openai } = loadAppConfig();
   mkdirSync('data', { recursive: true });
   const db = new DatabaseSync('data/pickup.sqlite');
@@ -25,39 +17,54 @@ async function main() {
   const client = createOpenAIClient(openai);
   const demo = Number(process.env.DEMO_SECONDS || 0);
   if (!Number.isInteger(demo) || demo < 0 || demo > 86400) throw Error('Invalid DEMO_SECONDS');
-  let tick: () => Promise<void> = async () => {};
-  let closeWeb = () => {};
-  pairIfNeeded(bot, db, telegram.botToken.split(':')[0]!, telegram.chatId, (chat, router) => {
-    telegram.chatId = chat;
-    const app = install(
-      bot,
-      db,
-      chat,
-      (inputs, candidates) => extractTasks(client, openai.model, inputs, candidates),
-      demo,
-      Date.now,
-      router,
-      {
-        client,
-        botToken: telegram.botToken,
-        apiRoot: telegram.apiRoot,
-        groupId: process.env.PICKUP_GROUP_ID,
-      },
-    );
-    tick = app;
-    if (process.env.PICKUP_WEB !== '0')
-      closeWeb = dashboard(
+  const publicUrl = process.env.PUBLIC_URL?.trim();
+  const web =
+    process.env.PICKUP_WEB === '0'
+      ? undefined
+      : createDashboard(
+          db,
+          telegram.botToken.split(':')[0]!,
+          process.env.PICKUP_AI_BRIEF === '0' ? undefined : writer(client, openai.model),
+          process.env.PICKUP_WEB_TRANSCRIBE === '1' ? client : undefined,
+          publicUrl,
+          Number(process.env.PORT || (publicUrl ? 3000 : 0)),
+        );
+  const tick = registerUsers(
+    bot,
+    db,
+    {
+      botId: telegram.botToken.split(':')[0]!,
+      legacyChat: telegram.chatId,
+      admin: process.env.TELEGRAM_ADMIN_ID,
+      maxUsers: Number(process.env.MAX_USERS || 50),
+      dailyLimit: Number(process.env.DAILY_AI_LIMIT || 20),
+    },
+    (chat, router, isAdmin, reserveAI) => {
+      let link: (() => string | undefined) | undefined;
+      const app = install(
+        bot,
         db,
         chat,
-        telegram.botToken.split(':')[0]!,
-        app,
-        process.env.PICKUP_AI_BRIEF === '0' ? undefined : writer(client, openai.model),
-        process.env.PICKUP_WEB_TRANSCRIBE === '1' ? client : undefined,
+        (inputs, candidates) => extractTasks(client, openai.model, inputs, candidates),
+        demo,
+        Date.now,
+        router,
+        {
+          client,
+          botToken: telegram.botToken,
+          apiRoot: telegram.apiRoot,
+          groupId: isAdmin ? process.env.PICKUP_GROUP_ID : undefined,
+          reserveAI,
+          webLink: () => link?.(),
+        },
       );
-  });
+      link = web?.add(chat, app, isAdmin, reserveAI);
+      return app;
+    },
+  );
   bot.catch(async ({ ctx }) => {
     console.error('處理更新失敗', ctx.update.update_id);
-    if (String(ctx.chat?.id) === telegram.chatId)
+    if (ctx.chat?.type === 'private' && ctx.from?.id === ctx.chat.id)
       await ctx.reply('處理異常，請用 /list 確認已建立的任務，或 /reset 後重試。').catch(() => {});
   });
   let busy = false;
@@ -86,7 +93,7 @@ async function main() {
     });
   } finally {
     clearInterval(timer);
-    closeWeb();
+    web?.close();
   }
 }
 main().catch(() => {

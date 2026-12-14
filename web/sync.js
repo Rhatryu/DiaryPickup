@@ -60,7 +60,7 @@ async function load() {
     return true;
   } catch {
     $('status').className = 'error';
-    $('status').textContent = '同步失敗，請重新開啟本機網址';
+    $('status').textContent = '同步失敗，請回 Telegram 傳送 /web 重新開啟';
   }
 }
 load();

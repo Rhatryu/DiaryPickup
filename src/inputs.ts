@@ -10,6 +10,8 @@ type Options = {
   botToken: string;
   apiRoot: string;
   groupId?: string;
+  webLink?: () => string | undefined;
+  reserveAI?: () => boolean;
 };
 type Submit = (text: string, at: number, source: string) => Promise<void>;
 export const maxAudioBytes = 5 * 1024 * 1024;
@@ -300,6 +302,10 @@ export function installInputs(
       const voice = message.voice;
       if (voice.duration > 60 || (voice.file_size ?? 0) > maxAudioBytes) {
         await ctx.reply('請傳送 60 秒內且不超過 5 MiB 的語音。');
+        return;
+      }
+      if (options.reserveAI && !options.reserveAI()) {
+        await ctx.reply('今日 AI 額度已用完，台北時間午夜重置。');
         return;
       }
       let transcript: string;

@@ -16,12 +16,11 @@ describe('config module', () => {
   it('loads valid Telegram and OpenAI config with defaults', () => {
     const config = loadAppConfig({
       TELEGRAM_BOT_TOKEN: '123456789:AAFakeTokenValue_12345',
-      TELEGRAM_CHAT_ID: '987654321',
       OPENAI_API_KEY: 'sk-proj-fake-key-value-9999',
     });
 
     assert.equal(config.telegram.botToken, '123456789:AAFakeTokenValue_12345');
-    assert.equal(config.telegram.chatId, '987654321');
+    assert.equal(config.telegram.chatId, undefined);
     assert.equal(config.telegram.apiRoot, DEFAULT_TELEGRAM_API_ROOT);
     assert.equal(config.openai.apiKey, 'sk-proj-fake-key-value-9999');
     assert.equal(config.openai.model, DEFAULT_OPENAI_MODEL);
@@ -51,9 +50,8 @@ describe('config module', () => {
       () => loadTelegramConfig({}),
       (err: unknown) => {
         assert(err instanceof ConfigError);
-        assert.deepEqual(err.missingKeys, ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID']);
+        assert.deepEqual(err.missingKeys, ['TELEGRAM_BOT_TOKEN']);
         assert.match(err.message, /TELEGRAM_BOT_TOKEN/);
-        assert.match(err.message, /TELEGRAM_CHAT_ID/);
         return true;
       },
     );

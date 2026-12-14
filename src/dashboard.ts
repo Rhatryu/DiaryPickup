@@ -131,20 +131,29 @@ const assets = new Map<string, readonly [string, string]>([
   ),
 ] as const);
 
-export function dashboard(
+type WebUser = {
+  chat: string;
+  scope: string;
+  app: ReturnType<typeof install>;
+  busy: boolean;
+  brief: ReturnType<typeof makeBrief>;
+  reserveAI?: () => boolean;
+};
+
+export function createDashboard(
   db: DatabaseSync,
-  chat: string,
   bot: string,
-  app: ReturnType<typeof install>,
   generate?: Generate,
   voiceClient?: OpenAI,
+  publicUrl?: string,
+  port = 0,
 ) {
-  const brief = makeBrief(generate),
-    localBrief = makeBrief();
-  const secret = randomBytes(24).toString('hex'),
-    scope = bot + ':' + chat;
-  let origin = '',
-    busy = false;
+  const external = publicUrl ? new URL(publicUrl) : undefined;
+  if (external && (external.protocol !== 'https:' || external.href !== external.origin + '/'))
+    throw Error('PUBLIC_URL 必須是 HTTPS 網站根網址');
+  const sessions = new Map<string, { user: WebUser; expires: number }>();
+  const localBrief = makeBrief();
+  let origin = '';
   const server = createServer(async (req, res) => {
     const reply = (code: number, body: unknown) => {
       res.writeHead(code, { 'Content-Type': 'application/json' });
@@ -156,7 +165,8 @@ export function dashboard(
       "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     );
     if (
-      'http://' + req.headers.host !== origin ||
+      !origin ||
+      req.headers.host !== new URL(origin).host ||
       (req.headers.origin && req.headers.origin !== origin)
     )
       return reply(403, {});
@@ -170,11 +180,14 @@ export function dashboard(
       }
       return;
     }
+    const session = sessions.get(req.headers.authorization ?? '');
     if (
-      !['/api', '/brief', '/transcribe', '/ocr'].includes(req.url || '') ||
-      req.headers.authorization !== 'Bearer ' + secret
+      !session ||
+      session.expires <= Date.now() ||
+      !['/api', '/brief', '/transcribe', '/ocr'].includes(req.url ?? '')
     )
       return reply(403, {});
+    const { app, chat, scope, brief, reserveAI } = session.user;
     if (req.url === '/ocr') {
       if (req.method !== 'POST') return reply(405, {});
       const chunks: Buffer[] = [];
@@ -192,7 +205,7 @@ export function dashboard(
     }
     if (req.url === '/transcribe') {
       if (!voiceClient || req.method !== 'POST') return reply(404, {});
-      if (busy) return reply(409, {});
+      if (session.user.busy) return reply(409, {});
       const mime = req.headers['content-type']?.split(';')[0] || '';
       const seconds = Number(req.headers['x-audio-seconds']);
       if (
@@ -202,7 +215,7 @@ export function dashboard(
         seconds > 60
       )
         return reply(400, {});
-      busy = true;
+      session.user.busy = true;
       try {
         const chunks: Buffer[] = [];
         let size = 0;
@@ -212,6 +225,7 @@ export function dashboard(
           chunks.push(chunk);
         }
         if (!size) return reply(400, {});
+        if (reserveAI && !reserveAI()) return reply(429, { error: '今日 AI 額度已用完。' });
         const text = await transcribeAudio(
           voiceClient,
           Buffer.concat(chunks),
@@ -222,7 +236,7 @@ export function dashboard(
       } catch {
         return reply(502, {});
       } finally {
-        busy = false;
+        session.user.busy = false;
       }
     }
     if (req.method === 'GET' || (req.url === '/brief' && req.method === 'POST')) {
@@ -248,8 +262,8 @@ export function dashboard(
       }
     }
     if (req.url !== '/api') return reply(404, {});
-    if (req.method !== 'POST' || busy) return reply(409, {});
-    busy = true;
+    if (req.method !== 'POST' || session.user.busy) return reply(409, {});
+    session.user.busy = true;
     try {
       const chunks: Buffer[] = [];
       let size = 0;
@@ -291,19 +305,74 @@ export function dashboard(
       if (e instanceof WebTaskError) reply(409, { error: e.message });
       else reply(500, {});
     } finally {
-      busy = false;
+      session.user.busy = false;
     }
   });
-  server.on('error', () => console.error('個人空間啟動失敗，Telegram 仍可使用'));
-  server.listen(0, '127.0.0.1', () => {
+
+  server.unref();
+  server.on('error', () => {
+    origin = '';
+    console.error('個人空間啟動失敗，Telegram 仍可使用');
+  });
+  server.listen(port, '127.0.0.1', () => {
     const addr = server.address();
     if (addr && typeof addr !== 'string') {
-      origin = 'http://127.0.0.1:' + addr.port;
-      console.log('拾訊個人空間（僅本機，請勿分享網址） ' + origin + '/#' + secret);
+      origin = external?.origin ?? 'http://127.0.0.1:' + addr.port;
     }
   });
-  return () => {
-    server.close();
-    server.closeAllConnections();
+
+  function add(
+    chat: string,
+    app: ReturnType<typeof install>,
+    admin = false,
+    reserveAI?: () => boolean,
+  ) {
+    const brief = makeBrief(
+      generate &&
+        (async (input) => {
+          if (reserveAI && !reserveAI()) throw Error('今日 AI 額度已用完');
+          return generate(input);
+        }),
+    );
+    const user = { chat, app, scope: bot + ':' + chat, busy: false, brief, reserveAI };
+    function issue(expires: number) {
+      const token = randomBytes(24).toString('hex');
+      sessions.set('Bearer ' + token, { user, expires });
+      return token;
+    }
+    if (admin && !external) {
+      const token = issue(Infinity);
+      const print = () =>
+        console.log('拾訊個人空間（僅本機，請勿分享網址） ' + origin + '/#' + token);
+      if (origin) print();
+      else server.once('listening', print);
+    }
+    let lastToken = '';
+    return () => {
+      if (!origin) return undefined;
+      sessions.delete('Bearer ' + lastToken);
+      lastToken = issue(Date.now() + 3600000);
+      return origin + '/#' + lastToken;
+    };
+  }
+  return {
+    add,
+    close() {
+      server.close();
+      server.closeAllConnections();
+    },
   };
+}
+
+export function dashboard(
+  db: DatabaseSync,
+  chat: string,
+  bot: string,
+  app: ReturnType<typeof install>,
+  generate?: Generate,
+  voiceClient?: OpenAI,
+) {
+  const web = createDashboard(db, bot, generate, voiceClient);
+  web.add(chat, app, true);
+  return web.close;
 }

@@ -13,8 +13,9 @@ const help = [
   '之後傳「簡報改到後天 15:00」，或用 /move 3 明天 18:00 指定改期。原提醒保留到你確認為止。',
   '/list 查看草稿與待辦，/today 今天，/week 本週。可查看原文、調整提醒、完成或移除。',
   '只有日期也能建立，預設當天 09:00 提醒。/fill 3 18:00 補上截止時間。/reset 清除所有待確認內容。/group 查看群組授權。',
+  '/web 開啟個人空間。',
   '/status 查看排程、每日摘要與行事曆匯出。',
-  '台北時間。預設提前一小時提醒，剩不到一小時則準時。內容存本機，文字及近期任務標題、期限送 OpenAI 分析，語音會送出轉錄。',
+  '台北時間。預設提前一小時提醒，剩不到一小時則準時。內容儲存在服務主機，文字及近期任務標題、期限送 OpenAI 分析，語音會送出轉錄。',
 ].join('\n\n');
 const specify = '請用 /list 查任務編號，再傳 /move 編號 新日期與時間。';
 const invalid = '無法確認未來期限。請傳一件事並寫明日期，例如「明天 18:00 交簡報」。';
@@ -299,6 +300,10 @@ export function install(
                 { text: fragment, source, at },
               ]
             : [{ text: focus.card.title + ' 改至 ' + fragment, at, source }];
+        if (options?.reserveAI && !options.reserveAI()) {
+          await send('今日 AI 額度已用完，台北時間午夜重置。');
+          return;
+        }
         const answer = await parse(context, candidates);
         cards = answer ? (Array.isArray(answer) ? answer : [answer]) : [];
       }
@@ -410,6 +415,24 @@ export function install(
     const text = ctx.message.text.trim(),
       mid = ctx.message.message_id;
     if (Number(inbox()?.last) >= mid) return;
+    if (/^\/web(?:@\w+)?$/i.test(text)) {
+      const url = options?.webLink?.();
+      if (!url) {
+        await send('網頁服務目前未開放，請用 /list 查看待辦。');
+        return;
+      }
+      const note = '個人連結有效 1 小時，重新輸入 /web 會讓舊連結失效。請勿分享。';
+      const remote = url.startsWith('https://');
+      await ctx.reply(
+        remote ? note : note + '\n僅限執行拾訊的電腦使用，請複製到該電腦的瀏覽器開啟。\n' + url,
+        {
+          protect_content: remote,
+          link_preview_options: { is_disabled: true },
+          reply_markup: remote ? new InlineKeyboard().url('開啟個人空間', url) : undefined,
+        },
+      );
+      return;
+    }
     if (text === '/reset') {
       save(mid);
       db.prepare("UPDATE tasks SET state='cancelled' WHERE chat=? AND state='draft'").run(chat);
@@ -453,7 +476,8 @@ export function install(
       return;
     }
     if (!text || (text.startsWith('/') && !/^\/(move|fill)\s+#?\d+\s+\S/.test(text))) {
-      await send(help + (demo ? '\n目前為展示模式，預設 ' + demo + ' 秒提醒。' : ''));
+      const welcome = /^\/start(?:@\w+)?(?:\s|$)/i.test(text) ? '你的個人待辦清單已就緒。\n\n' : '';
+      await send(welcome + help + (demo ? '\n目前為展示模式，預設 ' + demo + ' 秒提醒。' : ''));
       return;
     }
     const origin = ctx.message.forward_origin;

@@ -159,55 +159,102 @@ test('正式模式原期限前一小時提醒，跨重啟保留草稿', async (t
   assert.equal(s.state(), 'sent');
 });
 
-import { pairIfNeeded } from '../src/pair.js';
+import { registerUsers } from '../src/users.js';
 
-test('Bot ID 填錯時須私訊配對，綁定後可用 /start 並跨重啟保存', async (t) => {
+test('舊配對可直接恢復本機管理員與排程', async (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  const bot = new Bot('1:test', {
-    botInfo: { id: 1, is_bot: true, username: 'test', first_name: 'test' } as never,
-  });
-  const out: string[] = [];
-  bot.api.config.use(async (_, method, payload) => {
-    if (method === 'sendMessage') out.push((payload as { text: string }).text);
-    return { ok: true, result: true } as never;
-  });
-  let code = '';
-  pairIfNeeded(
-    bot,
-    db,
-    '1',
-    '1',
-    (id, router) => install(bot, db, id, async () => null, 0, Date.now, router),
-    (msg) => (code = msg.split('\n')[1]!),
+  db.exec(
+    "CREATE TABLE owners(bot TEXT PRIMARY KEY,chat TEXT); INSERT INTO owners VALUES('1','22'),('2','33')",
   );
-  let n = 0;
-  const push = (text: string, id = 22, type = 'private') =>
-    bot.handleUpdate({
-      update_id: ++n,
-      message: {
-        message_id: n,
-        date: 100,
-        chat: { type, id },
-        from: { id, is_bot: false, first_name: 'A' },
-        text,
+  const active: string[] = [];
+  const tick = registerUsers(
+    new Bot('1:test'),
+    db,
+    { botId: '1', maxUsers: 50, dailyLimit: 20 },
+    (chat, router, admin) => {
+      assert.ok(admin);
+      return async () => {
+        active.push(chat);
+      };
+    },
+  );
+  await tick();
+  assert.deepEqual(active, ['22']);
+});
+
+test('私訊註冊、個人額度和提醒跨重啟保存，群組及他人的按鈕無法操作任務', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const out: { chat_id: string; text: string }[] = [];
+  const quotas = new Map<string, () => boolean>();
+  let seq = 0;
+  let now = dateMs('2026/12/12 10:00');
+  function boot() {
+    const bot = new Bot('1:test', {
+      botInfo: { id: 1, is_bot: true, username: 'test', first_name: 'test' } as never,
+    });
+    bot.api.config.use(async (_, method, payload) => {
+      if (method === 'sendMessage') out.push(payload as { chat_id: string; text: string });
+      return { ok: true, result: true } as never;
+    });
+    const tick = registerUsers(
+      bot,
+      db,
+      { botId: '1', maxUsers: 2, dailyLimit: 1 },
+      (chat, router, admin, reserve) => {
+        assert.equal(admin, false);
+        quotas.set(chat, reserve);
+        return install(
+          bot,
+          db,
+          chat,
+          async () => null,
+          60,
+          () => now,
+          router,
+        );
       },
-    } as never);
-  bot.use = () => {
-    throw Error('禁止啟動後註冊');
-  };
-  await push('/pair wrong');
-  await push(code, 55, 'group');
-  assert.equal(out.length, 0);
-  await push(code);
-  await push('/start');
-  assert.match(out[1]!, /直接傳/);
-  await push(code, 55);
-  await push('/start', 55);
+    );
+    const push = (id: number, text: string, type = 'private') => {
+      const from = { id, is_bot: false, first_name: 'A' };
+      const message = { message_id: ++seq, date: 100, chat: { id, type }, from, text };
+      const update = text.startsWith('done:')
+        ? { callback_query: { id: 'cb', from, message, data: text } }
+        : { message };
+      return bot.handleUpdate({ update_id: seq, ...update } as never);
+    };
+    return { push, tick };
+  }
+  const { push } = boot();
+  await push(11, '/start', 'group');
+  await push(11, '/list');
+  assert.match(out.at(-1)!.text, /start/);
+  assert.equal(quotas.size, 0);
+  await push(22, '/start');
+  await push(22, '/start');
+  await push(33, '/start');
+  assert.match(out.at(-1)!.text, /直接傳/);
+  await push(44, '/start');
+  assert.match(out.at(-1)!.text, /已滿/);
+  assert.ok(quotas.get('22')!());
+  assert.ok(quotas.get('33')!());
+  const insert = db.prepare(
+    "INSERT INTO tasks(chat,card,originals,state,due,alarm) VALUES(?,?,'[]','active',?,?)",
+  );
+  for (const id of ['22', '33'])
+    insert.run(id, JSON.stringify({ title: '私密' + id, sources: ['公告'] }), now + 60000, now);
+  await push(33, 'done:1');
+  await push(33, '/list');
+  assert.doesNotMatch(out.at(-1)!.text, /私密22/);
+  const restarted = boot();
+  assert.equal(quotas.get('22')!(), false);
+  out.length = 0;
+  await restarted.tick();
   assert.equal(out.length, 2);
-  let owner = '';
-  pairIfNeeded(bot, db, '1', '1', (id) => (owner = id));
-  assert.equal(owner, '22');
+  for (const item of out) assert.ok(item.text.includes('私密' + item.chat_id));
+  await restarted.push(22, '/status');
+  assert.match(out.at(-1)!.text, /排程/);
 });
 
 test('單則建立，改期確認前保留原期限，重啟後只送新版', async (t) => {

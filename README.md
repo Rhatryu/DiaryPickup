@@ -24,7 +24,7 @@
 
 ## 啟動服務
 
-使用 Node.js 24 以上版本。首次安裝在 DiaryPickup 目錄執行 `npm ci`，依 [.env.example](.env.example) 設定 .env，再執行 `npm start`，開啟 [本機首頁](http://127.0.0.1:3000)。站方只需設定一次 TELEGRAM_BOT_TOKEN 和 OPENAI_API_KEY，兩者都可留空。不必為每個人編輯 .env。Bot 需允許加入群組，同一個 Token 只能由一個程序輪詢。
+使用 Node.js 22.13 以上的 22.x 版本，或 Node.js 24 以上版本。首次安裝在 DiaryPickup 目錄執行 `npm ci`，依 [.env.example](.env.example) 設定 .env，再執行 `npm start`，開啟 [本機首頁](http://127.0.0.1:3000)。站方只需設定一次 TELEGRAM_BOT_TOKEN 和 OPENAI_API_KEY，兩者都可留空。不必為每個人編輯 .env。Bot 需允許加入群組，同一個 Token 只能由一個程序輪詢。
 
 `npm run web` 保留為不呼叫 Telegram 或 OpenAI 的本機模式，包括使用者個人金鑰也會停用。伺服器仍會處理到期提醒，這段時間不補發 Telegram 訊息。圖片 OCR 在主機執行，瀏覽器聽寫可能使用外部語音服務。
 
@@ -35,6 +35,17 @@
 ### 舊版資料
 
 如需開啟原有單人清單，請在 .env 設定 PICKUP_WEB_KEY，再從登入頁選擇「使用舊版金鑰」。舊版 PICKUP_NOTIFY_CHAT_ID 和 PICKUP_LINK_TELEGRAM 僅影響舊版清單。新帳號不會自動取得、合併或覆蓋舊資料。
+
+## 用 noconfig 從 GitHub 部署
+
+1. 登入 [noconfig](https://noconfig.app/)，選 **New project → Import from GitHub**，貼上 https://github.com/Rhatryu/DiaryPickup 並匯入。平台會安裝套件、執行 `npm start`。直接使用專案的 SQLite 即可。
+2. 從編輯器開啟獨立的 `https://你的專案名稱.noconfig.online` 網址。本站限制嵌入，請使用新分頁。註冊後可直接用「明天 18:00 交報告」驗證本機解析。
+3. 要啟用站方 AI 或 Telegram，在 **Secrets** 分別填入 `OPENAI_API_KEY`、`TELEGRAM_BOT_TOKEN`。使用相容服務時也要填入對應的 `OPENAI_BASE_URL`、`OPENAI_MODEL`。將 `PUBLIC_URL` 設為上一步的完整 HTTPS 根網址可啟用 Bot 的 /web 連結。切換到雲端 Bot 前先停止同一 Token 的本機輪詢。
+4. 在 Logs & network 確認啟動。重啟後重新登入，檢查清單。免費方案閒置約五分鐘會休眠，提醒及 Telegram 綁定可能延遲。圖片辨識可能超出 256 MB 記憶體，展示時可直接貼文字。
+
+平台在 /app 執行且提供 PORT 時，程式會監聽 0.0.0.0，自動接受專案的 noconfig.online 網址，並將 SQLite 與 accounts.key 存入 .data。若平台工作目錄不同，在首次使用前設 `PICKUP_NOCONFIG=1`。其他使用 /app 的容器可設 `PICKUP_NOCONFIG=0`。請保護 .data 及 Secrets。匯入會建立全新的資料庫。
+
+[官方匯入說明](https://noconfig.app/support/articles/create-your-first-app) · [執行環境與資料保存](https://noconfig.app/docs)
 
 ## 免費公開架設
 

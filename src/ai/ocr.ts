@@ -1,5 +1,3 @@
-import sharp from 'sharp';
-import { createWorker, OEM } from 'tesseract.js';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { copyFile, mkdtemp, unlink, rmdir } from 'node:fs/promises';
@@ -14,6 +12,8 @@ export async function recognizeImage(bytes: Buffer, region?: Region) {
   if (running) throw Error('OCR 忙碌中，請稍後再試。');
   running = true;
   try {
+    const { default: sharp } = await import('sharp');
+    const { createWorker, OEM } = await import('tesseract.js');
     const image = sharp(bytes, { limitInputPixels: 32000000 });
     const meta = await image.metadata();
     if (!['png', 'jpeg', 'webp'].includes(meta.format)) throw Error('unsupported');

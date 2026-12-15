@@ -150,7 +150,7 @@ export function createDashboard(
   voiceClient?: OpenAI,
   publicUrl?: string,
   port = 0,
-  settings?: { accessKey?: string; ai: boolean; accounts?: AccountOptions },
+  settings?: { noconfig?: boolean; accessKey?: string; ai: boolean; accounts?: AccountOptions },
 ) {
   const external = publicUrl ? new URL(publicUrl) : undefined;
   if (external && (external.protocol !== 'https:' || external.href !== external.origin + '/'))
@@ -177,11 +177,14 @@ export function createDashboard(
       'Content-Security-Policy',
       "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     );
-    if (
-      !origin ||
-      req.headers.host !== new URL(origin).host ||
-      (req.headers.origin && req.headers.origin !== origin)
-    )
+    const host = req.headers.host ?? '';
+    // Keep the public origin request-local. Never use an incoming Host to build login links.
+    const automatic = settings?.noconfig && !external;
+    const expected = automatic ? 'https://' + host : origin;
+    const validHost = automatic
+      ? /^[a-z0-9][a-z0-9-]*\.noconfig\.online$/i.test(host)
+      : !!origin && host === new URL(origin).host;
+    if (!validHost || (req.headers.origin && req.headers.origin !== expected))
       return reply(403, {});
     const asset = assets.get(req.url ?? '');
     if (asset && req.method === 'GET') {
@@ -387,9 +390,13 @@ export function createDashboard(
     console.error('個人空間啟動失敗，請檢查 PORT 是否被占用');
     if (settings) process.exitCode = 1;
   });
-  server.listen(port, '127.0.0.1', () => {
+  server.listen(port, settings?.noconfig ? '0.0.0.0' : '127.0.0.1', () => {
     const addr = server.address();
     if (addr && typeof addr !== 'string') {
+      if (settings?.noconfig && !external) {
+        console.log('拾訊已啟動，請開啟 noconfig 專案網址。連接埠 ' + addr.port);
+        return;
+      }
       origin = external?.origin ?? 'http://127.0.0.1:' + addr.port;
       if (settings) console.log('拾訊網頁 ' + origin);
     }

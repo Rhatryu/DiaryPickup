@@ -41,7 +41,10 @@ const derive = (password: string, salt: Buffer) =>
       password,
       salt,
       32,
-      { N: 131072, r: 8, p: 1, maxmem: 160 * 1024 * 1024 },
+      // Existing 16-byte salts identify the original 128 MiB password profile.
+      salt.length === 16
+        ? { N: 131072, r: 8, p: 1, maxmem: 160 * 1024 * 1024 }
+        : { N: 32768, r: 8, p: 5, maxmem: 48 * 1024 * 1024 },
       (error, result) => (error ? reject(error) : resolve(result)),
     ),
   );
@@ -305,7 +308,7 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
     else working++;
     try {
       const row = db.prepare('SELECT chat,salt,hash FROM web_accounts WHERE name=?').get(name);
-      const salt = row ? Buffer.from(row.salt as Uint8Array) : randomBytes(16);
+      const salt = row ? Buffer.from(row.salt as Uint8Array) : randomBytes(32);
       const hash = await derive(password, salt);
       if (register) {
         if (users.size >= max) throw new TaskError('目前註冊人數已滿。');

@@ -16,8 +16,14 @@ async function main() {
   const telegram =
     !webOnly && process.env.TELEGRAM_BOT_TOKEN?.trim() ? loadTelegramConfig() : undefined;
   const openai = !webOnly && process.env.OPENAI_API_KEY?.trim() ? loadOpenAIConfig() : undefined;
-  mkdirSync('data', { recursive: true });
-  const db = new DatabaseSync('data/pickup.sqlite');
+  // noconfig mounts imported projects at /app and supplies PORT.
+  const publicUrl = process.env.PUBLIC_URL?.trim();
+  const noconfig =
+    process.env.PICKUP_NOCONFIG === '1' ||
+    (process.env.PICKUP_NOCONFIG !== '0' && !!process.env.PORT && process.cwd() === '/app');
+  const directory = noconfig ? '.data' : 'data';
+  mkdirSync(directory, { recursive: true });
+  const db = new DatabaseSync(directory + '/pickup.sqlite');
   const client = openai && createOpenAIClient(openai);
   const parse: Parameters<typeof install>[3] =
     client && openai
@@ -25,7 +31,6 @@ async function main() {
       : localTask;
   const demo = Number(process.env.DEMO_SECONDS || 0);
   if (!Number.isInteger(demo) || demo < 0 || demo > 86400) throw Error('Invalid DEMO_SECONDS');
-  const publicUrl = process.env.PUBLIC_URL?.trim();
   const botId = telegram?.botToken.split(':')[0] ?? 'web';
   const admin = process.env.TELEGRAM_ADMIN_ID?.trim() || telegram?.chatId;
   const bot = telegram && createTelegramBot(telegram.botToken, { apiRoot: telegram.apiRoot });
@@ -41,7 +46,7 @@ async function main() {
     throw Error('無效的 PICKUP_WEB_KEY');
   let master = Buffer.alloc(0) as Buffer;
   if (webEnabled) {
-    const path = 'data/accounts.key';
+    const path = directory + '/accounts.key';
     if (!existsSync(path)) writeFileSync(path, randomBytes(32), { mode: 0o600, flag: 'wx' });
     master = readFileSync(path);
   }
@@ -56,6 +61,7 @@ async function main() {
         publicUrl,
         Number(process.env.PORT || 3000),
         {
+          noconfig,
           accessKey,
           ai: !!client,
           accounts: {

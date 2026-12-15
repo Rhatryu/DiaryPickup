@@ -56,17 +56,21 @@ export function createStore(db: DatabaseSync, chat: string) {
         json_extract(NEW.card,'$.target'),NEW.due,NEW.alarm,OLD.alarm);
     END;`);
   db.prepare("UPDATE tasks SET state='unknown' WHERE chat=? AND state='sending'").run(chat);
+  let inTransaction = false;
   function atomic<T>(fn: () => T) {
     // Batch operations own the outer transaction. Let failures propagate for rollback.
-    if (db.isTransaction) return fn();
+    if (inTransaction || db.isTransaction) return fn();
     db.exec('BEGIN IMMEDIATE');
+    inTransaction = true;
     try {
       const result = fn();
       db.exec('COMMIT');
       return result;
     } catch (error) {
-      if (db.isTransaction) db.exec('ROLLBACK');
+      if (db.isTransaction !== false) db.exec('ROLLBACK');
       throw error;
+    } finally {
+      inTransaction = false;
     }
   }
   function get(id: number) {

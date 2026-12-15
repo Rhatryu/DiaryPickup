@@ -169,9 +169,6 @@ function createTimedAbortSignal(
     controller.abort(new Error(`Telegram polling timed out after ${timeoutMs}ms`));
   }, timeoutMs);
 
-  // 避免未清理的 timer 阻止 Node 結束，但仍會在 cleanup 中明確 clearTimeout
-  timer.unref?.();
-
   return {
     signal: controller.signal,
     cleanup: () => {
@@ -408,8 +405,7 @@ export async function waitForNextTextMessage(
         const sleepMs = Math.min(50, Math.max(0, deadline - Date.now()));
         if (sleepMs > 0) {
           await new Promise<void>((resolve) => {
-            const t = setTimeout(resolve, sleepMs);
-            t.unref?.();
+            setTimeout(resolve, sleepMs);
           });
         }
       }

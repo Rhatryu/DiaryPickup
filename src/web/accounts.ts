@@ -6,20 +6,19 @@ import {
   createDecipheriv,
 } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { InlineKeyboard, type Bot } from 'grammy';
+import { Composer, InlineKeyboard, type Bot, type Context } from 'grammy';
 import type OpenAI from 'openai';
 import { createOpenAIClient } from '../ai/openai.js';
 import { localTask, extractTasks } from '../ai/extract.js';
 import { makeBrief, writer } from '../ai/brief.js';
 import { install } from '../bot/pickup.js';
-import { decode } from '../tasks/store.js';
-import { deadline, period } from '../tasks/schedule.js';
 import { TaskError } from '../tasks/actions.js';
 import { DEFAULT_OPENAI_MODEL } from '../config.js';
 
 export type AccountOptions = {
   website?: (chat: string) => string | undefined;
   bot?: Bot;
+  apiRoot?: string;
   client?: OpenAI;
   model?: string;
   master: Buffer;
@@ -36,6 +35,7 @@ type Invite = {
   group: boolean;
   expires: number;
   pending?: Destination;
+  candidate?: Destination;
   confirm?: string;
 };
 const derive = (password: string, salt: Buffer) =>
@@ -86,60 +86,27 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
     return [...invites.values()].find((v) => v.chat === chat && v.expires > Date.now());
   }
   const linked = db.prepare('SELECT chat FROM web_accounts WHERE bot=? AND destination=?');
-  if (bot)
-    bot.on('message:text', async (ctx, next) => {
-      if (
-        ctx.chat.type !== 'private' ||
-        ctx.from.is_bot ||
-        ctx.message.sender_chat ||
-        ctx.chat.id !== ctx.from.id
-      )
-        return next();
-      const accounts = linked.all(botId(), String(ctx.chat.id));
-      if (!accounts.length) return next();
-      const text = ctx.message.text.trim();
-      const command = /^\/(\w+)(?:@(\w+))?$/i.exec(text);
-      if (command?.[2] && command[2].toLowerCase() !== ctx.me.username?.toLowerCase())
-        return next();
-      const query = command ? '/' + command[1]!.toLowerCase() : text;
-      const range = period(query, Date.now());
-      if (range) {
-        const rows = db
-          .prepare(
-            "SELECT t.* FROM tasks t JOIN web_accounts a ON a.chat=t.chat WHERE a.bot=? AND a.destination=? AND ((t.state='draft' AND ?='全部') OR (t.state IN ('active','sending','sent','unknown') AND t.due>=? AND t.due<?)) ORDER BY t.state='draft',t.due,t.id LIMIT 21",
-          )
-          .all(botId(), String(ctx.chat.id), range.name, range.start, range.end);
-        const lines = ['網頁待辦 · ' + range.name];
-        for (const row of rows.slice(0, 20)) {
-          const t = decode(row);
-          const when = t.state === 'draft' ? '待確認' : deadline(t.card, t.due);
-          lines.push('• ' + t.card.title.slice(0, 120) + '｜' + when);
-        }
-        if (!rows.length) lines.push('目前沒有符合的待辦。');
-        if (rows.length > 20) lines.push('其餘待辦請開啟網頁查看。');
-        lines.push('/web 開啟網頁管理待辦');
-        await ctx.reply(lines.join('\n'), {
-          protect_content: true,
-          link_preview_options: { is_disabled: true },
-        });
+  function mergeHistory(id: string, chat: string) {
+    // Keep task IDs stable so old inline keyboards and event references still work.
+    if (!db.prepare('SELECT 1 FROM tasks WHERE chat=?').get(id)) return;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (db.prepare("SELECT 1 FROM tasks WHERE chat=? AND state='sending'").get(id)) {
+        db.exec('ROLLBACK');
         return;
       }
-      if (!['/web', '/start', '/help'].includes(query)) return next();
-      const url = options.website?.(String(accounts[0]!.chat));
-      const intro =
-        query === '/web'
-          ? '請使用綁定的網頁帳號登入。'
-          : '已綁定網頁待辦。用 /list 查看清單，/today、/tomorrow、/week 查期限，/web 開啟網站。其他 Bot 操作使用獨立清單。';
-      if (url?.startsWith('https://')) {
-        await ctx.reply(intro, { reply_markup: new InlineKeyboard().url('開啟網頁待辦', url) });
-      } else {
-        await ctx.reply(
-          intro +
-            '\n' +
-            (url ? '僅限主機本機開啟 ' + url : '請先登入網站，或請架設者設定 PUBLIC_URL。'),
-        );
-      }
-    });
+      db.prepare('UPDATE tasks SET chat=? WHERE chat=?').run(chat, id);
+      db.prepare('UPDATE task_events SET chat=? WHERE chat=?').run(chat, id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  function uniqueOwner(id: string) {
+    const rows = linked.all(botId(), id);
+    return rows.length === 1 ? String(rows[0]!.chat) : undefined;
+  }
   if (bot)
     bot.on('message:text', async (ctx, next) => {
       const text = ctx.message.text.trim();
@@ -155,7 +122,11 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
       const invite = invites.get(code);
       if (
         !off &&
-        (!invite || invite.group !== group || invite.expires <= Date.now() || invite.pending)
+        (!invite ||
+          invite.group !== group ||
+          invite.expires <= Date.now() ||
+          invite.pending ||
+          invite.candidate)
       ) {
         await ctx.reply('連結無效或已使用，請從網頁重新產生。');
         return;
@@ -172,17 +143,81 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
         db.prepare(
           'UPDATE web_accounts SET destination=NULL,label=NULL,bot=NULL WHERE bot=? AND destination=?',
         ).run(botId(), id);
-        for (const [k, v] of invites) if (v.pending?.id === id) invites.delete(k);
+        for (const [k, v] of invites)
+          if (v.pending?.id === id || v.candidate?.id === id) invites.delete(k);
         await ctx.reply('已停止此聊天室的所有拾訊網頁提醒。');
         return;
       }
       if (!invite || invites.get(code) !== invite || invite.pending || invite.expires <= Date.now())
         return;
-      invite.pending = { id, title: group ? ctx.chat.title || id : ctx.from.first_name, group };
+      if (!group) {
+        const name = users.get(invite.chat)?.profile().name;
+        invite.candidate = { id, title: ctx.from.first_name, group: false };
+        await ctx.reply(
+          '請核對網頁帳號「' +
+            name +
+            '」。綁定後，私訊待辦、原文和歷史紀錄會移至此帳號，日後兩邊共用同一份清單。',
+          {
+            reply_markup: new InlineKeyboard().text('同意綁定此帳號', 'bind:' + code),
+          },
+        );
+        return;
+      }
+      invite.pending = { id, title: ctx.chat.title || id, group: true };
       invite.confirm = randomBytes(16).toString('hex');
       await ctx.reply(
         '請回拾訊網頁確認綁定。確認後此處會收到任務標題與期限。/pickupoff 可停止此處所有網頁提醒。',
       );
+    });
+  if (bot)
+    bot.callbackQuery(/^bind:([a-f0-9]{32})$/, async (ctx) => {
+      const invite = invites.get(ctx.match[1]!);
+      if (
+        ctx.chat?.type !== 'private' ||
+        ctx.from.id !== ctx.chat.id ||
+        !invite?.candidate ||
+        invite.candidate.id !== String(ctx.from.id) ||
+        invite.expires <= Date.now()
+      ) {
+        await ctx.answerCallbackQuery('邀請已失效。');
+        return;
+      }
+      invite.pending = invite.candidate;
+      invite.candidate = undefined;
+      invite.confirm = randomBytes(16).toString('hex');
+      await ctx.answerCallbackQuery();
+      await ctx.editMessageText('請回網頁完成綁定，之後任務會自動同步。');
+    });
+  if (bot)
+    bot.use(async (ctx, next) => {
+      if (
+        ctx.chat?.type !== 'private' ||
+        ctx.from?.is_bot ||
+        ctx.from?.id !== ctx.chat.id ||
+        ctx.message?.sender_chat
+      )
+        return next();
+      const id = String(ctx.chat.id);
+      const rows = linked.all(botId(), id);
+      if (!rows.length) return next();
+      if (rows.length !== 1) {
+        await ctx.reply('此私訊綁定多個帳號。請在其他帳號解除綁定，保留一個帳號後會自動同步。');
+        return;
+      }
+      const chat = String(rows[0]!.chat);
+      const user = users.get(chat);
+      if (!user) return;
+      mergeHistory(id, chat);
+      const command = /^\/(web|start|help)(?:@\w+)?$/i.exec(ctx.message?.text?.trim() ?? '');
+      if (command) {
+        const url = options.website?.(chat);
+        const intro = '已與網頁同步。直接傳送任務，或用 /list 查看待辦。';
+        if (url?.startsWith('https://'))
+          await ctx.reply(intro, { reply_markup: new InlineKeyboard().url('開啟網頁待辦', url) });
+        else await ctx.reply(intro + '\n' + (url || '請先登入網站，或請架設者設定 PUBLIC_URL。'));
+        return;
+      }
+      await user.router.middleware()(ctx, async () => {});
     });
   function activate(chat: string, name: string) {
     let client: OpenAI | undefined;
@@ -224,6 +259,11 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
       );
     }
     refresh();
+    const router = new Composer<Context>();
+    function privateId() {
+      const target = destination(chat);
+      if (target && !target.group && uniqueOwner(target.id) === chat) return target.id;
+    }
     const app = install(
       undefined,
       db,
@@ -232,14 +272,33 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
         client ? extractTasks(client, model(), inputs, candidates) : localTask(inputs),
       options.demo,
       Date.now,
-      undefined,
-      undefined,
+      router,
+      bot
+        ? {
+            botToken: bot.token,
+            apiRoot: options.apiRoot ?? 'https://api.telegram.org',
+            privateId,
+            reserveAI,
+            get client() {
+              return client;
+            },
+          }
+        : undefined,
       {
         reserveAI,
-        notify: async (text) => {
+        send: async (text, keys) => {
+          const id = privateId();
+          if (bot && id)
+            await bot.api.sendMessage(id, text, {
+              reply_markup: keys,
+              link_preview_options: { is_disabled: true },
+            });
+        },
+        notify: async (text, keys) => {
           const target = destination(chat);
           if (bot && target)
             await bot.api.sendMessage(target.id, text, {
+              reply_markup: privateId() ? keys : undefined,
               link_preview_options: { is_disabled: true },
             });
         },
@@ -302,18 +361,22 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
         const v = current(chat);
         if (!v?.pending || v.confirm !== body.confirm)
           throw new TaskError('綁定已失效，請重新操作。');
+        if (!v.pending.group && linked.all(botId(), v.pending.id).some((row) => row.chat !== chat))
+          throw new TaskError('此私訊已綁定其他帳號，請先解除原綁定。');
         db.prepare('UPDATE web_accounts SET bot=?,destination=?,label=? WHERE chat=?').run(
           botId(),
           v.pending.id,
           v.pending.title,
           chat,
         );
+        if (!v.pending.group) mergeHistory(v.pending.id, chat);
         clear(chat);
       } else throw new TaskError('目前無法使用此設定。');
       return { ok: true };
     }
     return {
       chat,
+      router,
       app,
       profile,
       change,
@@ -391,8 +454,25 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
       else working--;
     }
   }
+
   const running = new Set<string>();
   const timer = setInterval(() => {
+    if (bot?.isInited()) {
+      for (const row of db
+        .prepare(
+          "SELECT DISTINCT destination FROM web_accounts WHERE bot=? AND destination GLOB '[1-9]*' AND EXISTS(SELECT 1 FROM tasks WHERE tasks.chat=web_accounts.destination)",
+        )
+        .all(botId())) {
+        const id = String(row.destination);
+        const chat = uniqueOwner(id);
+        if (chat)
+          try {
+            mergeHistory(id, chat);
+          } catch {
+            console.error('舊任務同步失敗，將於下次排程重試');
+          }
+      }
+    }
     for (const user of users.values()) {
       if (running.has(user.chat)) continue;
       running.add(user.chat);

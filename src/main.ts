@@ -67,6 +67,7 @@ async function main() {
           accounts: {
             master,
             bot,
+            apiRoot: telegram?.apiRoot,
             client,
             model: openai?.model,
             demo,

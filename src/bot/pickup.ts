@@ -39,7 +39,11 @@ export function install(
   now = Date.now,
   router: Composer<Context> = bot ?? new Composer(),
   options?: Parameters<typeof installInputs>[3],
-  web?: { reserveAI?: () => boolean; notify?: (text: string) => Promise<unknown> },
+  web?: {
+    reserveAI?: () => boolean;
+    notify?: (text: string, keys: InlineKeyboard) => Promise<unknown>;
+    send?: (text: string, keys?: InlineKeyboard) => Promise<unknown>;
+  },
 ) {
   if (bot ? !/^[1-9]\d*$/.test(chat) : !/^web(?::[a-f0-9]{32})?$/.test(chat))
     throw Error('拾訊需使用個人聊天室數字 ID');
@@ -53,7 +57,7 @@ export function install(
           reply_markup: keys,
           link_preview_options: { is_disabled: true },
         })
-      : Promise.resolve();
+      : (web?.send?.(text, keys) ?? Promise.resolve());
   const extra = extras(db, chat, store, now, send);
   const inbox = () => db.prepare('SELECT * FROM inbox WHERE chat=?').get(chat);
   function save(mid?: number) {
@@ -409,8 +413,8 @@ export function install(
     });
   router.use(async (ctx, next) => {
     if (
-      String(ctx.chat?.id) === chat &&
-      String(ctx.from?.id) === chat &&
+      String(ctx.chat?.id) === (options?.privateId ? options.privateId() : chat) &&
+      ctx.from?.id === ctx.chat?.id &&
       ctx.chat?.type === 'private'
     )
       await next();
@@ -421,7 +425,7 @@ export function install(
       mid = ctx.message.message_id;
     if (Number(inbox()?.last) >= mid) return;
     if (text === '/id') {
-      await ctx.reply('你的 Telegram 個人 ID 為 ' + chat);
+      await ctx.reply('你的 Telegram 個人 ID 為 ' + ctx.chat.id);
       return;
     }
     if (/^\/web(?:@\w+)?$/i.test(text)) {
@@ -710,6 +714,7 @@ export function install(
       web?.notify
         ? web.notify(
             '網頁待辦提醒「' + task.card.title + '」\n截止時間 ' + deadline(task.card, task.due),
+            controls(task),
           )
         : send(
             `提醒你「${task.card.title}」\n截止時間 ${deadline(task.card, task.due)}\n已經處理好了嗎？`,

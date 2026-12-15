@@ -690,7 +690,7 @@ function accountPanel(note = '') {
           'p',
           body.group
             ? '請由群組管理員開啟連結並選擇群組。你可以把連結交給管理員。'
-            : '開啟 Telegram 後按「開始」，再回到這裡確認收件人。',
+            : '開啟 Telegram，按「開始」並核對帳號，然後回來確認綁定。',
           box,
         );
         const link = node('a', body.group ? '選擇群組 ↗' : '開啟 Telegram ↗', box);
@@ -750,7 +750,7 @@ function accountPanel(note = '') {
       'p',
       a.pending.group
         ? '所有群組成員都會看到你的任務標題和期限。確認後會取代原收件人。'
-        : '確認後此私訊可用 /list 查看待辦與草稿，並接收提醒。這會取代原收件人。',
+        : '確認後會合併此私訊的任務、原文與紀錄，之後兩邊自動同步。解除綁定後，已合併的任務會留在網頁。',
       box,
     );
     button(

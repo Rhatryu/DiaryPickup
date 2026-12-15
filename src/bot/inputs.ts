@@ -7,6 +7,7 @@ import { formatCost } from '../ai/cost.js';
 
 type Options = {
   client?: OpenAI;
+  privateId?: () => string | undefined;
   botToken: string;
   apiRoot: string;
   groupId?: string;
@@ -193,8 +194,8 @@ export function installInputs(
     const text = message?.text?.trim() ?? '';
     const privateOwner =
       ctx.chat?.type === 'private' &&
-      String(ctx.chat.id) === owner &&
-      String(ctx.from?.id) === owner;
+      String(ctx.chat.id) === (options.privateId ? options.privateId() : owner) &&
+      ctx.from?.id === ctx.chat.id;
     db.prepare('DELETE FROM input_reviews WHERE scope=? AND expires<=?').run(scope, Date.now());
     if (!privateOwner) {
       if (

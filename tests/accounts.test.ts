@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { Bot } from 'grammy';
+import { install } from '../src/bot/pickup.js';
+import { localTask } from '../src/ai/extract.js';
 import { accounts } from '../src/web/accounts.js';
 import { createDashboard } from '../src/web/dashboard.js';
 import { createOpenAIClient } from '../src/ai/openai.js';
@@ -98,7 +100,7 @@ test('自訂金鑰加密保存，重啟仍指定官方端點，移除後恢復�
   assert.equal(b.reserveAI(), false);
   assert.equal(db.prepare('SELECT secret FROM web_accounts').get()?.secret, null);
 });
-test('Telegram 群組須管理員授權、本人確認，只推送到期提醒，支援取消及私訊改綁', async (t) => {
+test('群組僅推播，私訊綁定後自動合併舊任務，按鈕與新增任務雙向同步', async (t) => {
   const db = new DatabaseSync(':memory:');
   const bot = new Bot('1:mock', {
     botInfo: { id: 1, username: 'pickupbot', is_bot: true, first_name: 'test' } as never,
@@ -124,12 +126,13 @@ test('Telegram 群組須管理員授權、本人確認，只推送到期提醒�
   const b = await service.authenticate(true, { name: 'bobby', password });
   const link = a.change({ action: 'invite', group: true }).url!;
   const code = new URL(link).searchParams.get('startgroup');
+  let mid = 0;
   const deliver = (from: number, text: string, group = true) =>
     bot.handleUpdate({
       update_id: 1,
       message: {
-        message_id: 1,
-        date: 1,
+        message_id: ++mid,
+        date: Math.floor(Date.now() / 1000),
         chat: group
           ? { id: -123, type: 'supergroup', title: '班級' }
           : { id: from, type: 'private' },
@@ -157,22 +160,50 @@ test('Telegram 群組須管理員授權、本人確認，只推送到期提醒�
   assert.match(messages.at(-1)!.text, /交報告/);
   await deliver(22, '/pickupoff@pickupbot');
   assert.equal(a.profile().destination, undefined);
+  await b.app.submit('明天 18:00 其他人的作業', Date.now(), '網頁');
+  const old = install(bot, db, '22', localTask);
+  await old.submit('明天 18:00 舊報告', Date.now(), '私訊');
+  await old.action('0:3');
   const privateLink = a.change({ action: 'invite' }).url!;
   await deliver(22, '/start ' + new URL(privateLink).searchParams.get('start'), false);
+  const press = async (data: string) =>
+    bot.handleUpdate({
+      update_id: 99,
+      callback_query: {
+        id: 'test',
+        from: { id: 22, is_bot: false, first_name: 'Alice' },
+        message: { message_id: 2, chat: { type: 'private', id: 22 } },
+        data,
+      },
+    } as never);
+  assert.equal(a.profile().pending, undefined);
+  await press('bind:' + new URL(privateLink).searchParams.get('start')!.slice(3));
   a.change({ action: 'confirm', confirm: a.profile().confirm });
+  assert.equal(db.prepare('SELECT chat FROM tasks WHERE id=3').get()?.chat, a.chat);
+  assert.equal(db.prepare('SELECT chat FROM task_events WHERE task=3').get()?.chat, a.chat);
+  await press('lead:3:10');
+  assert.equal(db.prepare('SELECT due-alarm AS diff FROM tasks WHERE id=3').get()?.diff, 600000);
+  await press('done:3');
+  assert.equal(db.prepare('SELECT state FROM tasks WHERE id=3').get()?.state, 'done');
   assert.equal(a.profile().destination?.id, '22');
-  await b.app.submit('明天 18:00 其他人的作業', Date.now(), '網頁');
   await deliver(22, '/list', false);
   assert.match(messages.at(-1)!.text, /交報告/);
   assert.doesNotMatch(messages.at(-1)!.text, /其他人的作業/);
   await deliver(22, '/web', false);
   assert.match(JSON.stringify(messages.at(-1)), /https:\/\/diarypickup\.noconfig\.online/);
+  await deliver(22, '後天 18:00 新作業', false);
+  assert.equal(db.prepare('SELECT chat FROM tasks WHERE id=4').get()?.chat, a.chat);
+  await press('0:4');
+  assert.equal(db.prepare('SELECT state FROM tasks WHERE id=4').get()?.state, 'active');
+  await a.app.action('done:4');
+  await deliver(22, '/list', false);
+  assert.doesNotMatch(messages.at(-1)!.text, /新作業/);
   const count = messages.length;
   await deliver(22, '/list');
   await deliver(33, '/list', false);
   assert.equal(messages.length, count);
   a.change({ action: 'unlink' });
   await deliver(22, '/list', false);
-  assert.equal(messages.length, count);
+  assert.match(messages.at(-1)!.text, /目前沒有未完成任務/);
   assert.equal(a.profile().destination, undefined);
 });

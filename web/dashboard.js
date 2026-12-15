@@ -592,13 +592,6 @@ $('status').onclick = () => {
     }
   });
   node('small', '匯出當下未完成任務，日後改期不會自動同步。', p);
-  button('登出', p, async () => {
-    try {
-      await api({}, '/logout');
-    } finally {
-      signOut();
-    }
-  });
 };
 
 function chooseTask(t) {

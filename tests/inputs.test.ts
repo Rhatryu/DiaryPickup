@@ -272,7 +272,7 @@ test('整合私訊流程，語音與授權群組須先審閱再個別確認排�
   assert.ok(s.out.every((message) => String(message.chat_id) === '22'));
 });
 
-test('Telegram 圖片本機辨識、裁切與文字修改都不會自動提交', async (t) => {
+test('Telegram 圖片僅提供確認、修改與取消，修改不會自動提交', async (t) => {
   const s = setup(t);
   const { default: sharp } = await import('sharp');
   const png = await sharp(
@@ -285,7 +285,13 @@ test('Telegram 圖片本機辨識、裁切與文字修改都不會自動提交',
   t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(png)));
   await s.send({ photo: [{ file_id: 'image', width: 600, height: 200 }] });
   assert.match(s.out.at(-1)!.text, /2026/);
-  await s.send({ data: s.button('裁上') });
+  assert.deepEqual(
+    s.out
+      .at(-1)!
+      .reply_markup!.inline_keyboard.flat()
+      .map((b) => b.text),
+    ['確認文字並送 AI', '修改文字', '取消'],
+  );
   await s.send({ data: s.button('修改文字') });
   await s.send({ text: '明天下午四點交報告' });
   assert.equal(s.submissions.length, 0);

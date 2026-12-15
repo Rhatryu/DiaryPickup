@@ -11,7 +11,7 @@ import type OpenAI from 'openai';
 import { createOpenAIClient } from '../ai/openai.js';
 import { localTask, extractTasks } from '../ai/extract.js';
 import { makeBrief, writer } from '../ai/brief.js';
-import { install } from '../bot/pickup.js';
+import { install, help } from '../bot/pickup.js';
 import { TaskError } from '../tasks/actions.js';
 import { DEFAULT_OPENAI_MODEL } from '../config.js';
 
@@ -209,6 +209,10 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
       if (!user) return;
       mergeHistory(id, chat);
       const command = /^\/(web|start|help)(?:@\w+)?$/i.exec(ctx.message?.text?.trim() ?? '');
+      if (command?.[1]?.toLowerCase() === 'help') {
+        await ctx.reply(help);
+        return;
+      }
       if (command) {
         const url = options.website?.(chat);
         const intro = '已與網頁同步。直接傳送任務，或用 /list 查看待辦。';

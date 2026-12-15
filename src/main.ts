@@ -7,7 +7,7 @@ import { loadDotenvOnce, loadOpenAIConfig, loadTelegramConfig } from './config.j
 import { createOpenAIClient } from './ai/openai.js';
 import { createTelegramBot } from './bot/telegram.js';
 import { extractTasks, localTask } from './ai/extract.js';
-import { install } from './bot/pickup.js';
+import { install, help, publishCommands } from './bot/pickup.js';
 import { registerUsers } from './bot/users.js';
 
 async function main() {
@@ -34,6 +34,11 @@ async function main() {
   const botId = telegram?.botToken.split(':')[0] ?? 'web';
   const admin = process.env.TELEGRAM_ADMIN_ID?.trim() || telegram?.chatId;
   const bot = telegram && createTelegramBot(telegram.botToken, { apiRoot: telegram.apiRoot });
+  bot?.hears(/^\/help(?:@(\w+))?(?:\s.*)?$/i, async (ctx, next) => {
+    if (ctx.match[1] && ctx.match[1].toLowerCase() !== ctx.me.username?.toLowerCase())
+      return next();
+    await ctx.reply(help);
+  });
   const notifyChat = telegram && process.env.PICKUP_NOTIFY_CHAT_ID?.trim();
   if (notifyChat && !/^[1-9]\d*$/.test(notifyChat)) throw Error('Invalid PICKUP_NOTIFY_CHAT_ID');
   const linked = !webOnly && process.env.PICKUP_LINK_TELEGRAM === '1';
@@ -163,6 +168,9 @@ async function main() {
     await bot.start({
       allowed_updates: ['message', 'callback_query'],
       onStart: (info) => {
+        void publishCommands(bot).catch(() =>
+          console.error('Telegram 指令選單設定失敗，仍可輸入 /help。'),
+        );
         const mode = demo ? '展示模式，預設 ' + demo + ' 秒' : '正式模式，台北時間';
         console.log(
           '拾訊已啟動 · @' + info.username + ' · ' + mode + ' · ' + (openai?.model ?? '本機解析'),

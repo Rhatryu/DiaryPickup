@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { controls } from './controls.js';
 import { createDelivery } from '../tasks/delivery.js';
 import type { DatabaseSync } from 'node:sqlite';
@@ -11,15 +12,49 @@ import { TaskError, createTaskActions } from '../tasks/actions.js';
 import { confirmed, createStore, decode, merge, type Task } from '../tasks/store.js';
 
 type Parse = (inputs: Input[], candidates: Candidate[]) => Promise<Card | Card[] | null>;
-const help = [
-  '直接傳「明天 18:00 交簡報」，按確認才會安排提醒。一次可傳多件事，缺時間時可直接補「18:00」。',
-  '之後傳「簡報改到後天 15:00」，或用 /move 3 明天 18:00 指定改期。原提醒保留到你確認為止。',
-  '/list 查看草稿與待辦，/today 今天，/week 本週。可查看原文、調整提醒、完成或移除。',
-  '只有日期也能建立，預設當天 09:00 提醒。/fill 3 18:00 補上截止時間。/reset 清除所有待確認內容。/group 查看群組授權。',
-  '/web 開啟個人空間。',
-  '/status 查看排程、每日摘要與行事曆匯出。',
-  '台北時間。預設提前一小時提醒，剩不到一小時則準時。內容儲存在服務主機，文字及近期任務標題、期限送 OpenAI 分析，語音會送出轉錄。',
+const commands = [
+  ['help', '查看指令與用法'],
+  ['start', '開始使用拾訊'],
+  ['list', '查看草稿和未完成任務'],
+  ['today', '查看今天到期的任務'],
+  ['tomorrow', '查看明天到期的任務'],
+  ['week', '查看本週到期的任務'],
+  ['web', '開啟網頁待辦'],
+  ['move', '改期，例如 /move 3 明天 18:00'],
+  ['fill', '補上期限，例如 /fill 3 18:00'],
+  ['undo', '復原任務，例如 /undo 3'],
+  ['link', '關聯草稿與原任務，例如 /link 5 3'],
+  ['daily', '設定每日摘要，例如 /daily 08:00 或 /daily off'],
+  ['status', '查看排程狀態'],
+  ['ics', '匯出行事曆'],
+  ['reset', '清除所有待確認內容'],
+  ['group', '查看群組公告授權'],
+  ['on', '啟用已設定的群組公告偵測'],
+  ['off', '停止群組公告偵測'],
+  ['pickupoff', '停止此聊天室的網頁推播'],
+  ['id', '查看 Telegram 個人 ID'],
+] as const;
+export const help = [
+  '拾訊指令說明',
+  '直接傳「明天 18:00 交簡報」，核對草稿後按確認。時間以台北為準。',
+  commands.map(([command, description]) => '/' + command + '　' + description).join('\n'),
+  '啟用 AI 時，文字與近期任務資料會送交 AI 服務分析，語音會送出轉錄。',
 ].join('\n\n');
+
+export function publishCommands(bot: Bot) {
+  return bot.api.setMyCommands(
+    commands.map(([command, description]) => ({ command, description })),
+    {
+      scope: { type: 'all_private_chats' },
+    },
+  );
+}
+
+// Scope suppression to the originating HTTP request, including its asynchronous work.
+const webRequest = new AsyncLocalStorage<boolean>();
+export function fromWeb<T>(operation: () => T) {
+  return webRequest.run(true, operation);
+}
 const specify = '請用 /list 查任務編號，再傳 /move 編號 新日期與時間。';
 const invalid = '無法確認未來期限。請傳一件事並寫明日期，例如「明天 18:00 交簡報」。';
 const stale = '這個操作已處理或已失效。請用 /list 查看目前狀態。';
@@ -51,13 +86,15 @@ export function install(
     throw Error('DEMO_SECONDS 應為 0 至 86400');
   const store = createStore(db, chat);
   const reserveAI = options?.reserveAI ?? web?.reserveAI;
-  const send = (text: string, keys?: InlineKeyboard) =>
-    bot
+  const send = (text: string, keys?: InlineKeyboard) => {
+    if (webRequest.getStore()) return Promise.resolve();
+    return bot
       ? bot.api.sendMessage(chat, text, {
           reply_markup: keys,
           link_preview_options: { is_disabled: true },
         })
       : (web?.send?.(text, keys) ?? Promise.resolve());
+  };
   const extra = extras(db, chat, store, now, send);
   const inbox = () => db.prepare('SELECT * FROM inbox WHERE chat=?').get(chat);
   function save(mid?: number) {
@@ -327,6 +364,7 @@ export function install(
     }
     if (!cards.length) {
       save(mid);
+      if (source === '網頁') return { ids: [], warnings: [invalid] };
       await send(invalid);
       return;
     }
@@ -390,7 +428,7 @@ export function install(
       }
       return created;
     });
-    try {
+    if (source !== '網頁') {
       if (drafts.length > 1)
         await send(
           '整理出 ' +
@@ -400,9 +438,6 @@ export function install(
         );
       for (const t of drafts) await preview(t);
       for (const msg of warnings) await send(msg);
-    } catch (error) {
-      if (source !== '網頁') throw error;
-      warnings.push('草稿已儲存，Telegram 同步通知失敗。');
     }
     return { ids: drafts.map((t) => t.id), warnings };
   }

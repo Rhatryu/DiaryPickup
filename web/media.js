@@ -67,17 +67,11 @@ async function openPhoto(file) {
     scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
   const w = Math.round(bitmap.width * scale),
     h = Math.round(bitmap.height * scale);
-  let turn = 0,
-    box,
-    start;
+  let box, start;
   function paint() {
-    canvas.width = turn % 2 ? h : w;
-    canvas.height = turn % 2 ? w : h;
-    g.save();
-    g.translate(canvas.width / 2, canvas.height / 2);
-    g.rotate((turn * Math.PI) / 2);
-    g.drawImage(bitmap, -w / 2, -h / 2, w, h);
-    g.restore();
+    canvas.width = w;
+    canvas.height = h;
+    g.drawImage(bitmap, 0, 0, w, h);
     if (box) {
       g.beginPath();
       g.rect(0, 0, canvas.width, canvas.height);
@@ -113,13 +107,7 @@ async function openPhoto(file) {
     }
   };
   node('p', '拖曳框選文字範圍，或直接辨識整張。圖片只送到本機 OCR。', p, 'sub');
-  button('旋轉 90°', p, () => {
-    turn++;
-    box = null;
-    paint();
-  });
   button('還原', p, () => {
-    turn = 0;
     box = null;
     paint();
   });

@@ -107,7 +107,7 @@ test('個人空間拒絕無憑證存取，網頁新增、確認、完成與 Tele
   assert.equal((await call()).items[0]?.alarm, '2099/01/05 09:00');
   await call({ action: 'done:1' });
   assert.equal((await call()).items[0]?.state, 'done');
-  assert.match(output.at(-1)!, /已標記完成/);
+  assert.deepEqual(output, []);
 });
 
 test('網頁批次確認、修改與取消共用 Telegram 排程，失效選項整批回滾', async (t) => {
@@ -273,7 +273,7 @@ test('網頁批次確認、修改與取消共用 Telegram 排程，失效選項�
     ['2099/01/04 12:00', '2099/01/06 09:00'],
   );
   assert.equal(calls, 1);
-  assert.match(output.at(-1)!, /已更新提醒/);
+  assert.deepEqual(output, []);
   await call({ batch: [{ id: 5, choice: 0 }] }, 409);
 });
 

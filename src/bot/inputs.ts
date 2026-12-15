@@ -161,23 +161,15 @@ export function installInputs(
     const id = store('image', valid ? value : '', JSON.stringify(photo), at);
     const keys = new InlineKeyboard();
     if (valid) keys.text('確認文字並送 AI', 'input:use:' + id);
-    keys.text('修改文字', 'input:edit:' + id).row();
-    for (const [key, label] of Object.entries({
-      top: '裁上',
-      bottom: '裁下',
-      left: '裁左',
-      right: '裁右',
-    }))
-      keys.text(label, 'input:' + key + ':' + id);
-    keys
-      .row()
-      .text('旋轉 90°', 'input:rotate:' + id)
-      .text('還原', 'input:restore:' + id)
-      .text('取消', 'input:skip:' + id);
+    keys.text('修改文字', 'input:edit:' + id).text('取消', 'input:skip:' + id);
     await ctx.reply(
       '本機 OCR · 尚未送 AI\n' +
-        (valid ? value : value ? '文字超過 3600 字，請裁切。' : '未辨識到文字。') +
-        '\n\n請核對日期與時間。每次裁去原圖一成，旋轉會重設裁切。',
+        (valid
+          ? value
+          : value
+            ? '文字超過 3600 字，請修改文字或重新上傳局部截圖。'
+            : '未辨識到文字。') +
+        '\n\n請核對日期與時間。',
       { reply_markup: keys, link_preview_options: { is_disabled: true } },
     );
   }

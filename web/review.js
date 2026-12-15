@@ -267,11 +267,7 @@ function editDate(t) {
         : [result.id];
       const keep = new Set(selected),
         prior = new Map(choices);
-      review(
-        ids,
-        result.notified ? '' : 'Telegram 同步通知失敗。',
-        reviewIds.includes(t.id) && !$('sentText').hidden,
-      );
+      review(ids, '', reviewIds.includes(t.id) && !$('sentText').hidden);
       for (const id of ids)
         if (id !== result.id) {
           if (!keep.has(id)) selected.delete(id);
@@ -429,13 +425,11 @@ async function applyBatch(ids, cancel = false) {
   const result = await mutate({ batch });
   if (!result) return;
   const t = ids.length === 1 ? find(ids[0]) : undefined;
-  const msg =
-    (cancel
-      ? '已取消 ' + ids.length + ' 件草稿，原排程不變'
-      : t
-        ? '✓ 已排定提醒 · ' + t.alarm
-        : '✓ 已確認 ' + ids.length + ' 件任務') +
-    (result.notified ? '' : '（Telegram 同步通知失敗）');
+  const msg = cancel
+    ? '已取消 ' + ids.length + ' 件草稿，原排程不變'
+    : t
+      ? '✓ 已排定提醒 · ' + t.alarm
+      : '✓ 已確認 ' + ids.length + ' 件任務';
   feedback(msg);
   reviewNote = msg;
   drawReview();

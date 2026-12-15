@@ -189,6 +189,9 @@ test('群組僅推播，私訊綁定後自動合併舊任務，按鈕與新增�
   await deliver(22, '/list', false);
   assert.match(messages.at(-1)!.text, /交報告/);
   assert.doesNotMatch(messages.at(-1)!.text, /其他人的作業/);
+  await deliver(22, '/help', false);
+  assert.match(messages.at(-1)!.text, /指令說明/);
+  assert.match(messages.at(-1)!.text, /\/tomorrow/);
   await deliver(22, '/web', false);
   assert.match(JSON.stringify(messages.at(-1)), /https:\/\/diarypickup\.noconfig\.online/);
   await deliver(22, '後天 18:00 新作業', false);

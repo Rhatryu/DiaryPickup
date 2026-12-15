@@ -12,7 +12,7 @@ import type OpenAI from 'openai';
 import { maxAudioBytes, speechModel, transcribeAudio } from '../bot/inputs.js';
 import { dateMs, stamp } from '../tasks/time.js';
 import { deadline, dayOnly, alarmFor } from '../tasks/schedule.js';
-import type { install } from '../bot/pickup.js';
+import { fromWeb, type install } from '../bot/pickup.js';
 
 export function overview(db: DatabaseSync, chat: string, scope: string, now: number, demo = 0) {
   const tasks = db
@@ -365,33 +365,35 @@ export function createDashboard(
       const { text, action, edit, batch, link, undo, daily, calendar } = JSON.parse(
         Buffer.concat(chunks).toString(),
       );
-      if (calendar === true) return reply(200, { ics: app.extra.calendar() });
-      if (daily !== undefined) {
-        if (!app.telegram) return reply(400, { error: '每日推播需要 Telegram。' });
-        app.extra.daily(daily);
-        return reply(200, { ok: true });
-      }
-      if (link || undo) {
-        const t = link ? app.extra.link(link.id, link.target) : app.extra.undo(undo);
-        return reply(200, { id: t.id });
-      }
-      if (edit !== undefined) return reply(200, await app.editDate(edit));
-      if (batch !== undefined) return reply(200, await app.batch(batch));
-      if (action === 'off') {
-        db.prepare('DELETE FROM input_watch WHERE scope=?').run(scope);
-        db.prepare("DELETE FROM input_reviews WHERE scope=? AND group_id<>''").run(scope);
-      } else if (typeof action === 'string' && /^(0|1|done|cancel):\d+$/.test(action))
-        await app.action(action);
-      else if (typeof text === 'string' && text.trim() && text.length <= 4000)
-        return reply(
-          200,
-          (await app.submit(text.trim(), Date.now(), '網頁')) ?? {
-            ids: [],
-            warnings: ['沒有新增草稿，請一次輸入一件事，例如「明天 18:00 交報告」。'],
-          },
-        );
-      else return reply(400, {});
-      reply(200, { ok: true });
+      return await fromWeb(async () => {
+        if (calendar === true) return reply(200, { ics: app.extra.calendar() });
+        if (daily !== undefined) {
+          if (!app.telegram) return reply(400, { error: '每日推播需要 Telegram。' });
+          app.extra.daily(daily);
+          return reply(200, { ok: true });
+        }
+        if (link || undo) {
+          const t = link ? app.extra.link(link.id, link.target) : app.extra.undo(undo);
+          return reply(200, { id: t.id });
+        }
+        if (edit !== undefined) return reply(200, await app.editDate(edit));
+        if (batch !== undefined) return reply(200, await app.batch(batch));
+        if (action === 'off') {
+          db.prepare('DELETE FROM input_watch WHERE scope=?').run(scope);
+          db.prepare("DELETE FROM input_reviews WHERE scope=? AND group_id<>''").run(scope);
+        } else if (typeof action === 'string' && /^(0|1|done|cancel):\d+$/.test(action))
+          await app.action(action);
+        else if (typeof text === 'string' && text.trim() && text.length <= 4000)
+          return reply(
+            200,
+            (await app.submit(text.trim(), Date.now(), '網頁')) ?? {
+              ids: [],
+              warnings: ['沒有新增草稿，請一次輸入一件事，例如「明天 18:00 交報告」。'],
+            },
+          );
+        else return reply(400, {});
+        reply(200, { ok: true });
+      });
     } catch (e) {
       if (e instanceof TaskError) reply(409, { error: e.message });
       else reply(500, {});

@@ -196,8 +196,9 @@ small,
   align-items: center;
   gap: 8px;
 }
-#status:after {
-  content: '⌄';
+#status svg {
+  width: 14px;
+  height: 14px;
 }
 #status:before {
   content: '';
@@ -1183,4 +1184,81 @@ details p,
 }
 body.dragging #composer {
   outline: 3px dashed var(--brand);
+}
+
+#login {
+  width: min(420px, 92vw);
+  padding: clamp(24px, 5vw, 40px);
+}
+#login::backdrop {
+  background: var(--paper);
+}
+#login h1 {
+  margin-top: 12px;
+}
+#access input,
+#access button {
+  display: block;
+  width: 100%;
+  margin: 10px 0 16px;
+}
+#access small {
+  line-height: 1.7;
+}
+#dueNow {
+  width: 100%;
+  margin-bottom: 16px;
+  text-align: left;
+  background: #fff0cc;
+  color: #714515;
+  overflow-wrap: anywhere;
+}
+
+#access #legacyLogin {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 0;
+  min-height: 24px;
+}
+#access #switchLogin {
+  color: var(--brand);
+  margin: 0 0 6px;
+}
+#access #loginNote:not(:empty) {
+  display: block;
+  color: var(--amber);
+  margin-bottom: 10px;
+}
+#access .brand svg {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 390px) {
+  nav #account {
+    flex: 0 0 40px;
+  }
+  nav #account svg {
+    display: block;
+  }
+  nav #account span {
+    display: none;
+  }
+}
+.userActions #status {
+  position: static;
+  max-width: none;
+}
+#body h3 {
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  margin: 18px 0 8px;
+}
+#body input[readonly],
+#body input[type='password'] {
+  width: 100%;
+  margin: 12px 0;
+}
+#body a {
+  color: var(--brand);
+  font-weight: 600;
 }

@@ -85,6 +85,41 @@ function dayText(expression: string, at: number): string {
   return date;
 }
 
+// Free mode accepts one explicit deadline, leaving ambiguous text for manual editing.
+export async function localTask(inputs: Input[]): Promise<Card | null> {
+  const input = inputs.at(-1)!;
+  const text = inputs
+    .map((i) => i.text)
+    .join(' ')
+    .trim();
+  const dates = [
+    ...text.matchAll(
+      /大後天|後天|明天|今天|(?:本|這|下下?)?(?:週|周|星期|禮拜)[一二三四五六日天]|(?<!\d)(?:\d{4}[年/-])?\d{1,2}[月/-]\d{1,2}日?(?!\d)/g,
+    ),
+  ];
+  const times = [...text.matchAll(/(?<!\d)(\d{1,2})[:：](\d{2})(?!\d)/g)];
+  if (dates.length > 1 || times.length > 1 || /上午|下午|晚上|中午|\d點/.test(text)) return null;
+  const date = dates[0]?.[0],
+    time = times[0];
+  const day = date && dayText(date, input.at);
+  const hm = time && time[1]!.padStart(2, '0') + ':' + time[2];
+  if (hm) dateMs('2000/01/01 ' + hm);
+  const title = text
+    .replace(date || '', '')
+    .replace(time?.[0] || '', '')
+    .trim()
+    .replace(/^前\s*/, '');
+  if (!title || title.length > 120) return null;
+  const card: Card = { title, notes: '', sources: [input.source || '網頁'], dates: [] };
+  if (day && hm) card.dates = [dateMs(day + ' ' + hm)];
+  else {
+    card.missing = day ? 'time' : hm ? 'date' : 'datetime';
+    card.partialDate = day;
+    card.partialTime = hm;
+  }
+  return card;
+}
+
 const categories = ['課業', '會議', '活動', '生活', '其他'];
 const stringField = { type: 'string' };
 const indexField = { type: 'integer' };

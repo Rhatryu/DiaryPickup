@@ -1,8 +1,9 @@
+import { accounts, type Account, type AccountOptions } from './accounts.js';
 import { evidence } from '../tasks/extras.js';
 import { recognizeImage, maxImage } from '../ai/ocr.js';
 import { makeBrief, type Generate } from '../ai/brief.js';
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { decode } from '../tasks/store.js';
@@ -39,6 +40,7 @@ export function overview(db: DatabaseSync, chat: string, scope: string, now: num
       notes: c.notes,
       category: c.category || '其他',
       state: t.state,
+      sentAt: t.sent || undefined,
       due: t.due ? deadline(c, t.due) : '',
       alarm: t.state === 'active' ? stamp(t.alarm) : '',
       options:
@@ -136,6 +138,7 @@ type WebUser = {
   scope: string;
   app: ReturnType<typeof install>;
   busy: boolean;
+  account?: Account;
   brief: ReturnType<typeof makeBrief>;
   reserveAI?: () => boolean;
 };
@@ -147,13 +150,23 @@ export function createDashboard(
   voiceClient?: OpenAI,
   publicUrl?: string,
   port = 0,
+  settings?: { accessKey?: string; ai: boolean; accounts?: AccountOptions },
 ) {
   const external = publicUrl ? new URL(publicUrl) : undefined;
   if (external && (external.protocol !== 'https:' || external.href !== external.origin + '/'))
     throw Error('PUBLIC_URL 必須是 HTTPS 網站根網址');
+  const members = settings?.accounts && accounts(db, settings.accounts);
+  const active = new Map<string, WebUser>();
   const sessions = new Map<string, { user: WebUser; expires: number }>();
   const localBrief = makeBrief();
   let origin = '';
+  let owner: WebUser | undefined;
+  function issue(user: WebUser, expires: number) {
+    for (const [id, v] of sessions) if (v.expires <= Date.now()) sessions.delete(id);
+    const token = randomBytes(24).toString('hex');
+    sessions.set('Bearer ' + token, { user, expires });
+    return token;
+  }
   const server = createServer(async (req, res) => {
     const reply = (code: number, body: unknown) => {
       res.writeHead(code, { 'Content-Type': 'application/json' });
@@ -180,6 +193,57 @@ export function createDashboard(
       }
       return;
     }
+    if (
+      members &&
+      req.method === 'POST' &&
+      ['/register', '/signin', '/settings'].includes(req.url ?? '')
+    ) {
+      try {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 4096) return reply(413, {});
+          chunks.push(chunk);
+        }
+        const body = JSON.parse(Buffer.concat(chunks).toString());
+        if (!body || typeof body !== 'object') return reply(400, {});
+        if (req.url === '/settings') {
+          const session = sessions.get(req.headers.authorization ?? '');
+          if (!session?.user.account || session.expires <= Date.now()) return reply(403, {});
+          if (session.user.busy) return reply(409, { error: '請等目前操作完成。' });
+          return reply(200, session.user.account.change(body));
+        }
+        const account = await members.authenticate(req.url === '/register', body);
+        const user = active.get(account.chat) ?? {
+          chat: account.chat,
+          app: account.app,
+          scope: bot + ':' + account.chat,
+          account,
+          busy: false,
+          brief: localBrief,
+          reserveAI: account.reserveAI,
+        };
+        active.set(account.chat, user);
+        return reply(200, { token: issue(user, Date.now() + 86400000) });
+      } catch (e) {
+        return reply(400, {
+          error: e instanceof TaskError ? e.message : '無法完成操作，請稍後再試。',
+        });
+      }
+    }
+    if (req.url === '/login' && req.method === 'POST' && settings?.accessKey && owner) {
+      const supplied = Buffer.from(req.headers.authorization ?? '');
+      const expected = Buffer.from('Bearer ' + settings.accessKey);
+      if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
+        return reply(403, {});
+      for (const [id, entry] of sessions) if (entry.expires <= Date.now()) sessions.delete(id);
+      return reply(200, { token: issue(owner, Date.now() + 86400000) });
+    }
+    if (req.url === '/logout' && req.method === 'POST') {
+      sessions.delete(req.headers.authorization ?? '');
+      return reply(200, { ok: true });
+    }
     const session = sessions.get(req.headers.authorization ?? '');
     if (
       !session ||
@@ -187,7 +251,9 @@ export function createDashboard(
       !['/api', '/brief', '/transcribe', '/ocr'].includes(req.url ?? '')
     )
       return reply(403, {});
-    const { app, chat, scope, brief, reserveAI } = session.user;
+    const { app, chat, scope, account, reserveAI } = session.user;
+    const brief = account?.brief ?? session.user.brief;
+    const voiceAPI = account ? account.voice : voiceClient;
     if (req.url === '/ocr') {
       if (req.method !== 'POST') return reply(405, {});
       const chunks: Buffer[] = [];
@@ -204,7 +270,7 @@ export function createDashboard(
       }
     }
     if (req.url === '/transcribe') {
-      if (!voiceClient || req.method !== 'POST') return reply(404, {});
+      if (!voiceAPI || req.method !== 'POST') return reply(404, {});
       if (session.user.busy) return reply(409, {});
       const mime = req.headers['content-type']?.split(';')[0] || '';
       const seconds = Number(req.headers['x-audio-seconds']);
@@ -227,7 +293,7 @@ export function createDashboard(
         if (!size) return reply(400, {});
         if (reserveAI && !reserveAI()) return reply(429, { error: '今日 AI 額度已用完。' });
         const text = await transcribeAudio(
-          voiceClient,
+          voiceAPI,
           Buffer.concat(chunks),
           [mime.slice(6), mime],
           seconds,
@@ -247,14 +313,19 @@ export function createDashboard(
           return reply(200, await brief(data.items, now, data.events));
         const local = await localBrief(data.items, now, data.events);
         if (req.url === '/brief') return reply(200, local);
-        const voice = voiceClient
-          ? { origin: new URL(voiceClient.baseURL).origin, model: speechModel() }
+        const profile = account?.profile();
+        const voice = voiceAPI
+          ? { origin: new URL(voiceAPI.baseURL).origin, model: speechModel() }
           : undefined;
         return reply(200, {
           ...data,
           local,
           health: app.extra.health(),
-          aiEnabled: !!generate,
+          telegram: app.telegram,
+          account: profile,
+          forwarding: profile ? !!profile.destination : app.forwarding,
+          extractionAI: account?.ai ?? settings?.ai ?? true,
+          aiEnabled: account ? account.ai && settings?.accounts?.brief : !!generate,
           voice,
         });
       } catch {
@@ -277,6 +348,7 @@ export function createDashboard(
       );
       if (calendar === true) return reply(200, { ics: app.extra.calendar() });
       if (daily !== undefined) {
+        if (!app.telegram) return reply(400, { error: '每日推播需要 Telegram。' });
         app.extra.daily(daily);
         return reply(200, { ok: true });
       }
@@ -296,7 +368,7 @@ export function createDashboard(
           200,
           (await app.submit(text.trim(), Date.now(), '網頁')) ?? {
             ids: [],
-            warnings: ['沒有新增草稿，請檢查日期與內容，或查看 Telegram 說明。'],
+            warnings: ['沒有新增草稿，請一次輸入一件事，例如「明天 18:00 交報告」。'],
           },
         );
       else return reply(400, {});
@@ -312,12 +384,14 @@ export function createDashboard(
   server.unref();
   server.on('error', () => {
     origin = '';
-    console.error('個人空間啟動失敗，Telegram 仍可使用');
+    console.error('個人空間啟動失敗，請檢查 PORT 是否被占用');
+    if (settings) process.exitCode = 1;
   });
   server.listen(port, '127.0.0.1', () => {
     const addr = server.address();
     if (addr && typeof addr !== 'string') {
       origin = external?.origin ?? 'http://127.0.0.1:' + addr.port;
+      if (settings) console.log('拾訊網頁 ' + origin);
     }
   });
 
@@ -335,13 +409,9 @@ export function createDashboard(
         }),
     );
     const user = { chat, app, scope: bot + ':' + chat, busy: false, brief, reserveAI };
-    function issue(expires: number) {
-      const token = randomBytes(24).toString('hex');
-      sessions.set('Bearer ' + token, { user, expires });
-      return token;
-    }
-    if (admin && !external) {
-      const token = issue(Infinity);
+    if (settings && admin) owner = user;
+    if (!settings && admin && !external) {
+      const token = issue(user, Infinity);
       const print = () =>
         console.log('拾訊個人空間（僅本機，請勿分享網址） ' + origin + '/#' + token);
       if (origin) print();
@@ -351,13 +421,15 @@ export function createDashboard(
     return () => {
       if (!origin) return undefined;
       sessions.delete('Bearer ' + lastToken);
-      lastToken = issue(Date.now() + 3600000);
+      lastToken = issue(user, Date.now() + 3600000);
       return origin + '/#' + lastToken;
     };
   }
   return {
     add,
+    server,
     close() {
+      members?.close();
       server.close();
       server.closeAllConnections();
     },

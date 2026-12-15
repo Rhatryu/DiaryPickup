@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { localTask } from '../src/ai/extract.js';
+import { once } from 'node:events';
 import { Bot } from 'grammy';
 import { createDashboard, dashboard } from '../src/web/dashboard.js';
 import { install } from '../src/bot/pickup.js';
@@ -415,4 +417,82 @@ test('/web 公開模式提供個人 HTTPS 按鈕', async (t) => {
   const url = new URL(msg.reply_markup.inline_keyboard[0]![0]!.url);
   assert.equal(url.origin, 'https://pickup.example.com');
   assert.match(url.hash, /^#[a-f0-9]{48}$/);
+});
+
+test('獨立網頁登入、免費解析、到期提醒、完成與登出，不需要 Telegram 或 AI', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const accessKey = 'x'.repeat(48);
+  const web = createDashboard(db, 'web', undefined, undefined, undefined, 0, {
+    accessKey,
+    ai: false,
+  });
+  let now = Date.now();
+  const app = install(undefined, db, 'web', localTask, 1, () => now);
+  web.add('web', app, true);
+  t.after(() => {
+    web.close();
+    db.close();
+  });
+  await once(web.server, 'listening');
+  const addr = web.server.address();
+  assert.ok(addr && typeof addr !== 'string');
+  const origin = 'http://127.0.0.1:' + addr.port;
+  const request = (path: string, key: string, body?: object) =>
+    fetch(origin + path, {
+      headers: { authorization: 'Bearer ' + key },
+      method: body ? 'POST' : 'GET',
+      body: body && JSON.stringify(body),
+    });
+  assert.equal((await request('/login', 'wrong', {})).status, 403);
+  assert.equal((await request('/api', accessKey)).status, 403);
+  const { token } = (await (await request('/login', accessKey, {})).json()) as { token: string };
+  async function call(body?: object) {
+    const response = await request('/api', token, body);
+    assert.equal(response.status, 200);
+    return (await response.json()) as {
+      telegram: boolean;
+      items: { title: string; state: string; sentAt: number }[];
+    };
+  }
+  assert.equal((await call()).telegram, false);
+  await call({ text: '明天 18:00 交報告' });
+  const draft = (await call()).items[0]!;
+  assert.equal(draft.title, '交報告');
+  assert.equal(draft.state, 'draft');
+  await call({ action: '0:1' });
+  assert.equal((await call()).items[0]?.state, 'active');
+  now += 3000;
+  await app();
+  assert.equal((await call()).items[0]?.sentAt, now);
+  await call({ action: 'done:1' });
+  assert.equal((await call()).items[0]?.state, 'done');
+  await request('/logout', token, {});
+  assert.equal((await request('/api', token)).status, 403);
+});
+
+test('本機解析保留待補期限，拒絕不存在或多重日期', async () => {
+  const parse = (text: string) => localTask([{ text, at: Date.now() }]);
+  assert.equal((await parse('交報告'))?.missing, 'datetime');
+  assert.equal((await parse('明天交報告'))?.missing, 'time');
+  assert.equal((await parse('交報告 18:00'))?.partialTime, '18:00');
+  assert.equal(await parse('明天或後天交報告'), null);
+  await assert.rejects(parse('2099/02/30 交報告'));
+});
+
+test('網頁加開 Telegram 推播後只傳一次到期提醒', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  let now = Date.now();
+  const output: string[] = [];
+  const app = install(undefined, db, 'web', localTask, 1, () => now, undefined, undefined, {
+    notify: async (text) => output.push(text),
+  });
+  await app.submit('明天 18:00 交報告', now, '網頁');
+  await app.action('0:1');
+  assert.equal(output.length, 0);
+  now += 3000;
+  await app();
+  await app();
+  assert.equal(output.length, 1);
+  assert.match(output[0]!, /交報告/);
 });

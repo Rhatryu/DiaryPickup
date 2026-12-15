@@ -25,14 +25,26 @@ async function load() {
     const fresh = demo ? sample() : await api();
     if (rev !== revision) return;
     data = fresh;
+    if (data.account?.pending && dialog.open && $('inviteLink')) accountPanel();
+    $('account').hidden = !data.account;
+    if (data.account) $('account').title = '帳號設定 · ' + data.account.name;
+
+    if (!demo) {
+      $('hint').textContent = data.extractionAI
+        ? '文字和近期任務會交給 AI 整理，確認後才會提醒。'
+        : '本機解析 · 一次一件，例如「明天 18:00 交報告」。可在草稿補日期。';
+      message.placeholder = data.extractionAI ? '輸入任務或貼上公告…' : '明天 18:00 交報告';
+    }
     $('status').className = '';
-    $('status').textContent = demo ? '示例 · 僅供瀏覽' : '已同步 ' + data.updated;
+    $('statusLabel').textContent = demo ? '示例 · 僅供瀏覽' : '已同步 ' + data.updated;
     if (data.health && (!data.health.ok || data.health.error)) {
       $('status').className = 'error';
-      $('status').textContent = '排程待檢查';
+      $('statusLabel').textContent = '排程待檢查';
     }
     const signature = JSON.stringify([
       data.today,
+      data.account,
+      data.extractionAI,
       data.items,
       data.events,
       data.local,
@@ -60,11 +72,86 @@ async function load() {
     return true;
   } catch {
     $('status').className = 'error';
-    $('status').textContent = '同步失敗，請回 Telegram 傳送 /web 重新開啟';
+    $('statusLabel').textContent = '同步失敗，請檢查連線或重新整理';
   }
 }
-load();
-if (!demo)
+function signOut() {
+  sessionStorage.removeItem('pickup-key');
+  location.replace(location.pathname);
+}
+$('login').oncancel = (e) => e.preventDefault();
+let authMode;
+function authScreen(mode) {
+  authMode = mode;
+  const legacy = mode === 'login',
+    signup = mode === 'register';
+  $('loginTitle').textContent = legacy ? '開啟舊版清單' : signup ? '建立我的待辦清單' : '登入拾訊';
+  $('intro').textContent = legacy
+    ? '使用原本的個人金鑰開啟舊清單。'
+    : signup
+      ? '只要帳號和密碼，就能開始整理待辦。'
+      : '登入後繼續管理你的待辦。';
+  $('nameField').hidden = legacy;
+  $('username').disabled = legacy;
+  $('passwordLabel').textContent = legacy ? '個人金鑰' : '密碼';
+  $('secret').value = '';
+  $('secret').autocomplete = signup ? 'new-password' : 'current-password';
+  $('secret').placeholder = legacy ? '輸入原本的金鑰' : signup ? '至少 10 個字元' : '輸入密碼';
+  $('submitLogin').textContent = signup ? '註冊並開始使用' : '登入';
+  $('switchLogin').textContent = signup
+    ? '已有帳號？登入'
+    : legacy
+      ? '返回帳號登入'
+      : '還沒有帳號？註冊';
+  $('legacyLogin').hidden = legacy || signup;
+  $('loginNote').textContent = '';
+}
+$('legacyLogin').onclick = () => authScreen('login');
+$('switchLogin').onclick = () => authScreen(authMode === 'signin' ? 'register' : 'signin');
+$('access').onsubmit = async (e) => {
+  e.preventDefault();
+  const mode = authMode,
+    password = $('secret').value;
+  $('submitLogin').disabled = true;
+  $('loginNote').textContent = '處理中…';
+  try {
+    const r = await fetch('/' + mode, {
+      method: 'POST',
+      ...(mode === 'login'
+        ? { headers: { Authorization: 'Bearer ' + password.trim() } }
+        : {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: $('username').value, password }),
+          }),
+    });
+    const result = await r.json();
+    if (!r.ok) {
+      $('loginNote').textContent = result.error || '金鑰無效，請重新核對。';
+      return;
+    }
+    key = result.token;
+    sessionStorage.setItem('pickup-key', key);
+    localStorage.setItem('pickup-returning', '1');
+    $('secret').value = '';
+    $('login').close();
+    await load();
+    if (mode === 'register') message.focus();
+  } catch {
+    $('loginNote').textContent = '無法連線，請稍後再試。';
+  } finally {
+    $('submitLogin').disabled = false;
+  }
+};
+if (demo || key) load();
+else {
+  authScreen(localStorage.getItem('pickup-returning') ? 'signin' : 'register');
+  $('login').showModal();
+}
+if (!demo) {
+  document.addEventListener('visibilitychange', () => {
+    if (key && !document.hidden && !busy) load();
+  });
   setInterval(() => {
-    if (!busy && !$('detail').open && !document.hidden) load();
+    if (key && !busy && !$('detail').open && !document.hidden) load();
   }, 15000);
+}

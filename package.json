@@ -2,13 +2,14 @@
   "name": "pickup",
   "version": "1.0.0",
   "private": true,
-  "description": "Pickup Telegram reminder bot",
+  "description": "Pickup web task planner with optional Telegram reminders",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "start": "tsx src/main.ts",
+    "web": "tsx src/main.ts --web-only",
     "replay": "tsx src/replay.ts",
     "smoke": "npm run build && node --test dist/tests/pickup.test.js dist/tests/dashboard.test.js",
     "test": "node --import tsx --test \"tests/*.test.ts\"",

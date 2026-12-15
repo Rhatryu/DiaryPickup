@@ -156,7 +156,7 @@ async function openPhoto(file) {
           return;
         }
         const review = modal('核對辨識文字');
-        node('p', '請核對日期、時間與地點。加入輸入框後，按傳送才交給 AI。', review, 'sub');
+        node('p', '請核對日期、時間與地點。加入輸入框後，傳送後才會整理。', review, 'sub');
         const area = node('textarea', '', review);
         area.id = 'photoText';
         area.value = result.text;
@@ -322,7 +322,8 @@ mic.onclick = async () => {
   const p = modal('語音輸入');
   node(
     'p',
-    '辨識結果只填入輸入框，可先修改。按傳送後，文字及近期任務資料會交給 OpenAI 整理，結果同步到 Telegram。',
+    '辨識結果只填入輸入框，可先修改。' +
+      (data?.extractionAI ? '傳送後會交給 AI 整理。' : '傳送後由主機解析日期。'),
     p,
     'sub',
   );
@@ -331,11 +332,7 @@ mic.onclick = async () => {
     button('其他方式 · API 錄音轉錄（付費）', p, () => recordForAPI(voice), 'on');
   }
   if (!Speech) {
-    node(
-      'p',
-      '這個瀏覽器不支援語音辨識。可使用支援語音辨識的 Chrome、系統聽寫或 Telegram 語音。',
-      p,
-    );
+    node('p', '這個瀏覽器不支援語音辨識。可使用支援語音辨識的 Chrome、系統聽寫。', p);
     return;
   }
   const local = node('div', '', p);

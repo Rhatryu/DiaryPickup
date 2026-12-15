@@ -2,10 +2,10 @@ import { controls } from './controls.js';
 import { createDelivery } from '../tasks/delivery.js';
 import type { DatabaseSync } from 'node:sqlite';
 import { extras, evidence } from '../tasks/extras.js';
-import { InputFile, InlineKeyboard, type Bot, type Composer, type Context } from 'grammy';
+import { InputFile, InlineKeyboard, type Bot, Composer, type Context } from 'grammy';
 import { dateMs, stamp } from '../tasks/time.js';
 import { type Card, type Input, type Candidate } from '../tasks/model.js';
-import { installInputs } from './inputs.js';
+import { initInputs, installInputs } from './inputs.js';
 import { dayOnly, deadline, alarmFor, isFragment, period, withSeconds } from '../tasks/schedule.js';
 import { TaskError, createTaskActions } from '../tasks/actions.js';
 import { confirmed, createStore, decode, merge, type Task } from '../tasks/store.js';
@@ -31,24 +31,29 @@ const presets = new Map([
 ]);
 
 export function install(
-  bot: Bot,
+  bot: Bot | undefined,
   db: DatabaseSync,
   chat: string,
   parse: Parse,
   demo = 0,
   now = Date.now,
-  router: Composer<Context> = bot,
+  router: Composer<Context> = bot ?? new Composer(),
   options?: Parameters<typeof installInputs>[3],
+  web?: { reserveAI?: () => boolean; notify?: (text: string) => Promise<unknown> },
 ) {
-  if (!/^[1-9]\d*$/.test(chat)) throw Error('拾訊需使用個人聊天室數字 ID');
+  if (bot ? !/^[1-9]\d*$/.test(chat) : !/^web(?::[a-f0-9]{32})?$/.test(chat))
+    throw Error('拾訊需使用個人聊天室數字 ID');
   if (!Number.isInteger(demo) || demo < 0 || demo > 86400)
     throw Error('DEMO_SECONDS 應為 0 至 86400');
   const store = createStore(db, chat);
+  const reserveAI = options?.reserveAI ?? web?.reserveAI;
   const send = (text: string, keys?: InlineKeyboard) =>
-    bot.api.sendMessage(chat, text, {
-      reply_markup: keys,
-      link_preview_options: { is_disabled: true },
-    });
+    bot
+      ? bot.api.sendMessage(chat, text, {
+          reply_markup: keys,
+          link_preview_options: { is_disabled: true },
+        })
+      : Promise.resolve();
   const extra = extras(db, chat, store, now, send);
   const inbox = () => db.prepare('SELECT * FROM inbox WHERE chat=?').get(chat);
   function save(mid?: number) {
@@ -291,7 +296,9 @@ export function install(
                 { text: fragment, source, at },
               ]
             : [{ text: focus.card.title + ' 改至 ' + fragment, at, source }];
-        if (options?.reserveAI && !options.reserveAI()) {
+        if (reserveAI && !reserveAI()) {
+          if (source === '網頁')
+            return { ids: [], warnings: ['今日 AI 額度已用完，台北時間午夜重置。'] };
           await send('今日 AI 額度已用完，台北時間午夜重置。');
           return;
         }
@@ -310,6 +317,7 @@ export function install(
               error.name.includes('Connection'))
           ? '分析服務暫時無法使用，請稍後重試或檢查 API 設定。'
           : '未能解析內容，請分段傳送或補上完整日期。';
+      if (source === '網頁') return { ids: [], warnings: [reason + '原提醒不受影響。'] };
       await send(reason + '原提醒不受影響。');
       return;
     }
@@ -378,18 +386,24 @@ export function install(
       }
       return created;
     });
-    if (drafts.length > 1)
-      await send(
-        '整理出 ' +
-          drafts.length +
-          ' 件待辦，請逐項確認。\n' +
-          drafts.map((t) => '#' + t.id + ' ' + t.card.title).join('\n'),
-      );
-    for (const t of drafts) await preview(t);
-    for (const msg of warnings) await send(msg);
+    try {
+      if (drafts.length > 1)
+        await send(
+          '整理出 ' +
+            drafts.length +
+            ' 件待辦，請逐項確認。\n' +
+            drafts.map((t) => '#' + t.id + ' ' + t.card.title).join('\n'),
+        );
+      for (const t of drafts) await preview(t);
+      for (const msg of warnings) await send(msg);
+    } catch (error) {
+      if (source !== '網頁') throw error;
+      warnings.push('草稿已儲存，Telegram 同步通知失敗。');
+    }
     return { ids: drafts.map((t) => t.id), warnings };
   }
-  if (options)
+  if (!options) initInputs(db);
+  else
     installInputs(router, db, chat, options, async (...args) => {
       await submit(...args);
     });
@@ -406,6 +420,10 @@ export function install(
     const text = ctx.message.text.trim(),
       mid = ctx.message.message_id;
     if (Number(inbox()?.last) >= mid) return;
+    if (text === '/id') {
+      await ctx.reply('你的 Telegram 個人 ID 為 ' + chat);
+      return;
+    }
     if (/^\/web(?:@\w+)?$/i.test(text)) {
       const url = options?.webLink?.();
       if (!url) {
@@ -689,10 +707,14 @@ export function install(
     chat,
     now,
     (task) =>
-      send(
-        `提醒你「${task.card.title}」\n截止時間 ${deadline(task.card, task.due)}\n已經處理好了嗎？`,
-        controls(task),
-      ),
+      web?.notify
+        ? web.notify(
+            '網頁待辦提醒「' + task.card.title + '」\n截止時間 ' + deadline(task.card, task.due),
+          )
+        : send(
+            `提醒你「${task.card.title}」\n截止時間 ${deadline(task.card, task.due)}\n已經處理好了嗎？`,
+            controls(task),
+          ),
     () => extra.failed(),
   );
   async function tick() {
@@ -700,6 +722,8 @@ export function install(
     await sendDue();
   }
   return Object.assign(tick, {
+    telegram: !!bot,
+    forwarding: !!web?.notify,
     submit,
     action,
     demo,

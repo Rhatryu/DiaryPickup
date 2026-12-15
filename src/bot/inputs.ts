@@ -6,7 +6,7 @@ import { toFile, type OpenAI } from 'openai';
 import { formatCost } from '../ai/cost.js';
 
 type Options = {
-  client: OpenAI;
+  client?: OpenAI;
   botToken: string;
   apiRoot: string;
   groupId?: string;
@@ -46,6 +46,7 @@ async function downloadMedia(ctx: Context, options: Options, limit: number, file
 }
 
 async function transcribe(ctx: Context, options: Options, seconds: number) {
+  if (!options.client) throw Error('未開啟轉錄');
   const data = await downloadMedia(ctx, options, maxAudioBytes);
   const format =
     data.toString('ascii', 0, 4) === 'OggS'
@@ -95,16 +96,7 @@ export function installInputs(
   const groupId = options.groupId?.trim();
   const group =
     groupId && /^-[1-9]\d*$/.test(groupId) && Number.isSafeInteger(Number(groupId)) ? groupId : '';
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS input_watch(
-      scope TEXT PRIMARY KEY, group_id TEXT NOT NULL, enabled_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS input_reviews(
-      id TEXT PRIMARY KEY, scope TEXT NOT NULL, kind TEXT NOT NULL, group_id TEXT NOT NULL,
-      body TEXT NOT NULL, source TEXT NOT NULL, received INTEGER NOT NULL, expires INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS review_owner ON input_reviews(scope,kind);
-  `);
+  initInputs(db);
   db.prepare('DELETE FROM input_watch WHERE scope=? AND group_id<>?').run(scope, group);
   db.prepare("DELETE FROM input_reviews WHERE scope=? AND group_id<>'' AND group_id<>?").run(
     scope,
@@ -299,6 +291,10 @@ export function installInputs(
       return;
     }
     if (message?.voice) {
+      if (!options.client) {
+        await ctx.reply('未啟用語音轉錄，請傳送文字。');
+        return;
+      }
       const voice = message.voice;
       if (voice.duration > 60 || (voice.file_size ?? 0) > maxAudioBytes) {
         await ctx.reply('請傳送 60 秒內且不超過 5 MiB 的語音。');
@@ -413,4 +409,17 @@ export function installInputs(
       await ctx.reply('這個操作已失效。');
     }
   });
+}
+
+export function initInputs(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS input_watch(
+      scope TEXT PRIMARY KEY, group_id TEXT NOT NULL, enabled_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS input_reviews(
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL, kind TEXT NOT NULL, group_id TEXT NOT NULL,
+      body TEXT NOT NULL, source TEXT NOT NULL, received INTEGER NOT NULL, expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS review_owner ON input_reviews(scope,kind);
+  `);
 }

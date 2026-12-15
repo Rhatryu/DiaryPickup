@@ -353,7 +353,7 @@ $('composer').onsubmit = async (e) => {
   try {
     const result = await api({ text });
     const synced = await load();
-    if (!synced) answer.textContent = '已送出，尚未取得最新草稿。請查看 Telegram。';
+    if (!synced) answer.textContent = '已送出，尚未取得最新草稿。請重新整理清單。';
     else if (result.ids.length) review(result.ids, result.warnings.join(' '), true);
     else {
       answer.textContent = result.warnings.join(' ') || '沒有新增任務。';
@@ -361,7 +361,7 @@ $('composer').onsubmit = async (e) => {
     }
   } catch {
     message.value = text;
-    answer.textContent = '未收到傳送結果，請先查看 Telegram，再決定是否重送。';
+    answer.textContent = '未收到傳送結果，請先查看任務清單，再決定是否重送。';
   } finally {
     busy = false;
     message.readOnly = false;
@@ -376,6 +376,7 @@ async function api(body, url = '/api') {
     headers: { Authorization: 'Bearer ' + key },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (r.status === 403) signOut();
   const result = await r.json();
   if (!r.ok) throw Error(result.error || '無法確認操作結果，請重新同步後再試。');
   return result;

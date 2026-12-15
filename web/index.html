@@ -12,6 +12,47 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <dialog id="login" aria-labelledby="loginTitle">
+      <form id="access">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="11" fill="#096552" />
+            <path d="M8 11h20L17 21H8z" fill="#b3e5c5" />
+            <path d="m9 25 8-8h10v8z" fill="white" />
+          </svg>
+          拾訊
+          <span>Pickup</span>
+        </div>
+        <h1 id="loginTitle">建立我的待辦清單</h1>
+        <p id="intro">只要帳號和密碼，就能開始整理待辦。</p>
+        <div id="nameField">
+          <label for="username">帳號</label>
+          <input
+            id="username"
+            name="username"
+            autocomplete="username"
+            placeholder="3–24 個中英文字、數字或底線"
+            required
+            maxlength="24"
+            autofocus
+          />
+        </div>
+        <label for="secret" id="passwordLabel">密碼</label>
+        <input
+          id="secret"
+          type="password"
+          autocomplete="new-password"
+          required
+          placeholder="至少 10 個字元"
+          minlength="10"
+          maxlength="128"
+        />
+        <button id="submitLogin" class="primary">註冊並開始使用</button>
+        <small id="loginNote" role="status"></small>
+        <button type="button" id="switchLogin">已有帳號？登入</button>
+        <button type="button" id="legacyLogin">使用舊版金鑰</button>
+      </form>
+    </dialog>
     <header>
       <div class="wrap">
         <a href="#top" class="skip-link">跳至內容</a>
@@ -28,6 +69,7 @@
           <button>我的空間</button>
           <button>任務清單</button>
           <button>異動紀錄</button>
+          <button id="account" aria-label="帳號設定" hidden><span>帳號設定</span></button>
         </nav>
       </div>
     </header>
@@ -38,8 +80,13 @@
             <h1 id="page">我的空間</h1>
             <p id="date"></p>
           </div>
-          <button id="status" title="排程、每日摘要與行事曆">正在同步</button>
+          <div class="userActions">
+            <button id="status" title="排程、每日摘要與行事曆">
+              <span id="statusLabel">正在同步</span>
+            </button>
+          </div>
         </div>
+        <button id="dueNow" class="callout" role="status" hidden></button>
         <div id="overview">
           <div class="grid" data-enter>
             <section class="box agenda">
@@ -141,7 +188,7 @@
               disabled
             ></button>
           </div>
-          <small id="hint">送出後由 OpenAI 整理，確認草稿後才會提醒。</small>
+          <small id="hint">確認草稿後才會提醒。</small>
         </div>
       </form>
     </footer>

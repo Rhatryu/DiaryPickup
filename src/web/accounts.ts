@@ -6,16 +6,19 @@ import {
   createDecipheriv,
 } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Bot } from 'grammy';
+import { InlineKeyboard, type Bot } from 'grammy';
 import type OpenAI from 'openai';
 import { createOpenAIClient } from '../ai/openai.js';
 import { localTask, extractTasks } from '../ai/extract.js';
 import { makeBrief, writer } from '../ai/brief.js';
 import { install } from '../bot/pickup.js';
+import { decode } from '../tasks/store.js';
+import { deadline, period } from '../tasks/schedule.js';
 import { TaskError } from '../tasks/actions.js';
 import { DEFAULT_OPENAI_MODEL } from '../config.js';
 
 export type AccountOptions = {
+  website?: (chat: string) => string | undefined;
   bot?: Bot;
   client?: OpenAI;
   model?: string;
@@ -82,6 +85,61 @@ export function accounts(db: DatabaseSync, options: AccountOptions) {
   function current(chat: string) {
     return [...invites.values()].find((v) => v.chat === chat && v.expires > Date.now());
   }
+  const linked = db.prepare('SELECT chat FROM web_accounts WHERE bot=? AND destination=?');
+  if (bot)
+    bot.on('message:text', async (ctx, next) => {
+      if (
+        ctx.chat.type !== 'private' ||
+        ctx.from.is_bot ||
+        ctx.message.sender_chat ||
+        ctx.chat.id !== ctx.from.id
+      )
+        return next();
+      const accounts = linked.all(botId(), String(ctx.chat.id));
+      if (!accounts.length) return next();
+      const text = ctx.message.text.trim();
+      const command = /^\/(\w+)(?:@(\w+))?$/i.exec(text);
+      if (command?.[2] && command[2].toLowerCase() !== ctx.me.username?.toLowerCase())
+        return next();
+      const query = command ? '/' + command[1]!.toLowerCase() : text;
+      const range = period(query, Date.now());
+      if (range) {
+        const rows = db
+          .prepare(
+            "SELECT t.* FROM tasks t JOIN web_accounts a ON a.chat=t.chat WHERE a.bot=? AND a.destination=? AND ((t.state='draft' AND ?='全部') OR (t.state IN ('active','sending','sent','unknown') AND t.due>=? AND t.due<?)) ORDER BY t.state='draft',t.due,t.id LIMIT 21",
+          )
+          .all(botId(), String(ctx.chat.id), range.name, range.start, range.end);
+        const lines = ['網頁待辦 · ' + range.name];
+        for (const row of rows.slice(0, 20)) {
+          const t = decode(row);
+          const when = t.state === 'draft' ? '待確認' : deadline(t.card, t.due);
+          lines.push('• ' + t.card.title.slice(0, 120) + '｜' + when);
+        }
+        if (!rows.length) lines.push('目前沒有符合的待辦。');
+        if (rows.length > 20) lines.push('其餘待辦請開啟網頁查看。');
+        lines.push('/web 開啟網頁管理待辦');
+        await ctx.reply(lines.join('\n'), {
+          protect_content: true,
+          link_preview_options: { is_disabled: true },
+        });
+        return;
+      }
+      if (!['/web', '/start', '/help'].includes(query)) return next();
+      const url = options.website?.(String(accounts[0]!.chat));
+      const intro =
+        query === '/web'
+          ? '請使用綁定的網頁帳號登入。'
+          : '已綁定網頁待辦。用 /list 查看清單，/today、/tomorrow、/week 查期限，/web 開啟網站。其他 Bot 操作使用獨立清單。';
+      if (url?.startsWith('https://')) {
+        await ctx.reply(intro, { reply_markup: new InlineKeyboard().url('開啟網頁待辦', url) });
+      } else {
+        await ctx.reply(
+          intro +
+            '\n' +
+            (url ? '僅限主機本機開啟 ' + url : '請先登入網站，或請架設者設定 PUBLIC_URL。'),
+        );
+      }
+    });
   if (bot)
     bot.on('message:text', async (ctx, next) => {
       const text = ctx.message.text.trim();

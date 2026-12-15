@@ -155,11 +155,19 @@ export function createDashboard(
   const external = publicUrl ? new URL(publicUrl) : undefined;
   if (external && (external.protocol !== 'https:' || external.href !== external.origin + '/'))
     throw Error('PUBLIC_URL 必須是 HTTPS 網站根網址');
-  const members = settings?.accounts && accounts(db, settings.accounts);
+  let origin = '';
+  const automatic = settings?.noconfig && !external;
+  if (automatic)
+    db.exec('CREATE TABLE IF NOT EXISTS web_site(chat TEXT PRIMARY KEY, origin TEXT NOT NULL)');
+  // The detected domain is only for a plain website link, never a login token.
+  function website(chat: string) {
+    if (!automatic) return origin;
+    return String(db.prepare('SELECT origin FROM web_site WHERE chat=?').get(chat)?.origin ?? '');
+  }
+  const members = settings?.accounts && accounts(db, { ...settings.accounts, website });
   const active = new Map<string, WebUser>();
   const sessions = new Map<string, { user: WebUser; expires: number }>();
   const localBrief = makeBrief();
-  let origin = '';
   let owner: WebUser | undefined;
   function issue(user: WebUser, expires: number) {
     for (const [id, v] of sessions) if (v.expires <= Date.now()) sessions.delete(id);
@@ -179,7 +187,6 @@ export function createDashboard(
     );
     const host = req.headers.host ?? '';
     // Keep the public origin request-local. Never use an incoming Host to build login links.
-    const automatic = settings?.noconfig && !external;
     const expected = automatic ? 'https://' + host : origin;
     const validHost = automatic
       ? /^[a-z0-9][a-z0-9-]*\.noconfig\.online$/i.test(host)
@@ -255,6 +262,15 @@ export function createDashboard(
     )
       return reply(403, {});
     const { app, chat, scope, account, reserveAI } = session.user;
+    if (
+      automatic &&
+      account &&
+      req.url === '/api' &&
+      req.method === 'GET' &&
+      website(chat) !== expected
+    ) {
+      db.prepare('INSERT OR REPLACE INTO web_site(chat,origin) VALUES(?,?)').run(chat, expected);
+    }
     const brief = account?.brief ?? session.user.brief;
     const voiceAPI = account ? account.voice : voiceClient;
     if (req.url === '/ocr') {

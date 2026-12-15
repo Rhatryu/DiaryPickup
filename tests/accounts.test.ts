@@ -111,7 +111,11 @@ test('Telegram 群組須管理員授權、本人確認，只推送到期提醒�
       result: method === 'getChatAdministrators' ? [{ user: { id: 22 } }] : true,
     } as never;
   });
-  const service = accounts(db, { ...options, bot });
+  const service = accounts(db, {
+    ...options,
+    bot,
+    website: () => 'https://diarypickup.noconfig.online',
+  });
   t.after(() => {
     service.close();
     db.close();
@@ -157,6 +161,18 @@ test('Telegram 群組須管理員授權、本人確認，只推送到期提醒�
   await deliver(22, '/start ' + new URL(privateLink).searchParams.get('start'), false);
   a.change({ action: 'confirm', confirm: a.profile().confirm });
   assert.equal(a.profile().destination?.id, '22');
+  await b.app.submit('明天 18:00 其他人的作業', Date.now(), '網頁');
+  await deliver(22, '/list', false);
+  assert.match(messages.at(-1)!.text, /交報告/);
+  assert.doesNotMatch(messages.at(-1)!.text, /其他人的作業/);
+  await deliver(22, '/web', false);
+  assert.match(JSON.stringify(messages.at(-1)), /https:\/\/diarypickup\.noconfig\.online/);
+  const count = messages.length;
+  await deliver(22, '/list');
+  await deliver(33, '/list', false);
+  assert.equal(messages.length, count);
   a.change({ action: 'unlink' });
+  await deliver(22, '/list', false);
+  assert.equal(messages.length, count);
   assert.equal(a.profile().destination, undefined);
 });

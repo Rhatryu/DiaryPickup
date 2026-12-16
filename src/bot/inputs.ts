@@ -157,6 +157,7 @@ export function installInputs(
         return;
       }
     }
+    if (value === undefined) return;
     const valid = value.length > 0 && value.length <= maxReviewLength;
     const id = store('image', valid ? value : '', JSON.stringify(photo), at);
     const keys = new InlineKeyboard();

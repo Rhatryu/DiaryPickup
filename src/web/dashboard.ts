@@ -150,7 +150,13 @@ export function createDashboard(
   voiceClient?: OpenAI,
   publicUrl?: string,
   port = 0,
-  settings?: { noconfig?: boolean; accessKey?: string; ai: boolean; accounts?: AccountOptions },
+  settings?: {
+    noconfig?: boolean;
+    accessKey?: string;
+    ai: boolean;
+    accounts?: AccountOptions;
+    onListen?: (origin: string) => void;
+  },
 ) {
   const external = publicUrl ? new URL(publicUrl) : undefined;
   if (external && (external.protocol !== 'https:' || external.href !== external.origin + '/'))
@@ -417,6 +423,7 @@ export function createDashboard(
       }
       origin = external?.origin ?? 'http://127.0.0.1:' + addr.port;
       if (settings) console.log('拾訊網頁 ' + origin);
+      settings?.onListen?.(origin);
     }
   });
 

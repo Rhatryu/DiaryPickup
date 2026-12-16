@@ -1,4 +1,32 @@
 import dotenv from 'dotenv';
+import { createDecipheriv, createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { appRoot } from './runtime.js';
+
+declare const __PICKUP_ENV_BLOB__: string | undefined;
+
+// Keep this value in sync with scripts/build-portable.mjs.
+const EMBEDDED_ENV_KEY_SEED = 'pickup-portable-embedded-env-v1';
+
+function readEmbeddedEnv(): Record<string, string> {
+  if (typeof __PICKUP_ENV_BLOB__ !== 'string' || !__PICKUP_ENV_BLOB__) return {};
+  const raw = Buffer.from(__PICKUP_ENV_BLOB__, 'base64');
+  if (raw.length < 29) throw new Error('內嵌設定格式無效');
+  const key = createHash('sha256').update(EMBEDDED_ENV_KEY_SEED).digest();
+  const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
+  decipher.setAuthTag(raw.subarray(12, 28));
+  const text = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString(
+    'utf8',
+  );
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  return Object.fromEntries(
+    Object.entries(parsed).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+}
 
 export const DEFAULT_TELEGRAM_API_ROOT = 'https://api.telegram.org';
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
@@ -39,13 +67,24 @@ export class ConfigError extends Error {
 let dotenvLoaded = false;
 
 /**
- * 載入工作目錄的 .env 檔案（只會載入一次，不覆寫已存在的環境變數）。
+ * 載入設定（只會載入一次）。
+ * 優先順序：作業系統環境變數 > 程式旁的 .env > 執行檔內嵌的加密設定。
  */
 
 export function loadDotenvOnce(): void {
-  if (!dotenvLoaded) {
-    dotenv.config();
-    dotenvLoaded = true;
+  if (dotenvLoaded) return;
+  dotenvLoaded = true;
+  const fromSystem = new Set(Object.keys(process.env));
+  for (const [key, value] of Object.entries(readEmbeddedEnv())) {
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+  try {
+    const local = dotenv.parse(readFileSync(join(appRoot(), '.env'), 'utf8'));
+    for (const [key, value] of Object.entries(local)) {
+      if (!fromSystem.has(key)) process.env[key] = value;
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 }
 

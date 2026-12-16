@@ -1,26 +1,49 @@
 import { writer } from './ai/brief.js';
 import { createDashboard } from './web/dashboard.js';
 import { randomBytes } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { isSea } from 'node:sea';
 import { loadDotenvOnce, loadOpenAIConfig, loadTelegramConfig } from './config.js';
 import { createOpenAIClient } from './ai/openai.js';
 import { createTelegramBot } from './bot/telegram.js';
 import { extractTasks, localTask } from './ai/extract.js';
 import { install, help, publishCommands } from './bot/pickup.js';
 import { registerUsers } from './bot/users.js';
+import { appRoot } from './runtime.js';
+
+function openBrowser(url: string) {
+  if (process.argv.includes('--no-open') || process.env.PICKUP_OPEN_BROWSER === '0') return;
+  if (process.platform === 'win32')
+    spawn('cmd', ['/c', 'start', '', url], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    }).unref();
+}
 
 async function main() {
+  if (isSea()) process.chdir(appRoot());
   loadDotenvOnce();
   const webOnly = process.argv.includes('--web-only');
+  // Local backup build: keep web and AI available, but do not poll Telegram unless explicitly enabled.
+  const backup = process.env.PICKUP_LOCAL_BACKUP === '1';
+  if (backup && process.env.TELEGRAM_BOT_TOKEN?.trim())
+    console.log(
+      '本機備援模式：已停用 Telegram 輪詢；如需啟用請在程式旁 .env 設定 PICKUP_LOCAL_BACKUP=0。',
+    );
   const telegram =
-    !webOnly && process.env.TELEGRAM_BOT_TOKEN?.trim() ? loadTelegramConfig() : undefined;
+    !webOnly && !backup && process.env.TELEGRAM_BOT_TOKEN?.trim()
+      ? loadTelegramConfig()
+      : undefined;
   const openai = !webOnly && process.env.OPENAI_API_KEY?.trim() ? loadOpenAIConfig() : undefined;
   // noconfig mounts imported projects at /app and supplies PORT.
-  const publicUrl = process.env.PUBLIC_URL?.trim();
+  const publicUrl = backup ? undefined : process.env.PUBLIC_URL?.trim();
   const noconfig =
-    process.env.PICKUP_NOCONFIG === '1' ||
-    (process.env.PICKUP_NOCONFIG !== '0' && !!process.env.PORT && process.cwd() === '/app');
+    !backup &&
+    (process.env.PICKUP_NOCONFIG === '1' ||
+      (process.env.PICKUP_NOCONFIG !== '0' && !!process.env.PORT && process.cwd() === '/app'));
   const directory = noconfig ? '.data' : 'data';
   mkdirSync(directory, { recursive: true });
   const db = new DatabaseSync(directory + '/pickup.sqlite');
@@ -41,7 +64,7 @@ async function main() {
   });
   const notifyChat = telegram && process.env.PICKUP_NOTIFY_CHAT_ID?.trim();
   if (notifyChat && !/^[1-9]\d*$/.test(notifyChat)) throw Error('Invalid PICKUP_NOTIFY_CHAT_ID');
-  const linked = !webOnly && process.env.PICKUP_LINK_TELEGRAM === '1';
+  const linked = !webOnly && !backup && process.env.PICKUP_LINK_TELEGRAM === '1';
   if (linked && (notifyChat || !telegram || !admin || !/^[1-9]\d*$/.test(admin)))
     throw Error('Invalid PICKUP_LINK_TELEGRAM');
   const webEnabled = webOnly || process.env.PICKUP_WEB !== '0';
@@ -82,6 +105,7 @@ async function main() {
             voice: process.env.PICKUP_WEB_TRANSCRIBE === '1',
             brief: process.env.PICKUP_AI_BRIEF !== '0',
           },
+          onListen: isSea() ? openBrowser : undefined,
         },
       )
     : undefined;

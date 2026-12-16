@@ -1,9 +1,9 @@
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { copyFile, mkdtemp, unlink, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { runtimeRequire } from '../runtime.js';
 
-const local = createRequire(import.meta.url);
+const local = runtimeRequire();
 export const maxImage = 10 * 1024 * 1024;
 export type Region = { angle: number; top: number; right: number; bottom: number; left: number };
 let running = false;
@@ -12,8 +12,9 @@ export async function recognizeImage(bytes: Buffer, region?: Region) {
   if (running) throw Error('OCR 忙碌中，請稍後再試。');
   running = true;
   try {
-    const { default: sharp } = await import('sharp');
-    const { createWorker, OEM } = await import('tesseract.js');
+    const sharpModule = local('sharp');
+    const sharp = sharpModule.default ?? sharpModule;
+    const { createWorker, OEM } = local('tesseract.js');
     const image = sharp(bytes, { limitInputPixels: 32000000 });
     const meta = await image.metadata();
     if (!['png', 'jpeg', 'webp'].includes(meta.format)) throw Error('unsupported');
